@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">SHARD node enrollment sequence</title>
+  <desc id="d">Sequence between the node's TPM, the node software and the network verifier: create attestation key, credential activation, EK certificate check, identity key binding by quote, and registration.</desc>
+  <defs>
+    <style>
+      .actor { fill: #e0e7ff; stroke: #334155; stroke-width: 1.2; }
+      .aname { font-size: 15px; font-weight: 600; fill: #0f172a; text-anchor: middle; }
+      .life { stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .msg { stroke: #0f172a; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+      .lbl { font-size: 12.5px; fill: #0f172a; }
+      .step { font-size: 12px; font-weight: 700; fill: #1e3a8a; }
+      .self { fill: #f1f5f9; stroke: #475569; stroke-width: 1; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+    </marker>
+  </defs>
+
+  <rect class="actor" x="40" y="16" width="160" height="38" rx="6"/>
+  <text class="aname" x="120" y="41">TPM 2.0</text>
+  <rect class="actor" x="280" y="16" width="160" height="38" rx="6"/>
+  <text class="aname" x="360" y="41">Node software</text>
+  <rect class="actor" x="520" y="16" width="160" height="38" rx="6"/>
+  <text class="aname" x="600" y="41">Network verifier</text>
+
+  <line class="life" x1="120" y1="54" x2="120" y2="505"/>
+  <line class="life" x1="360" y1="54" x2="360" y2="505"/>
+  <line class="life" x1="600" y1="54" x2="600" y2="505"/>
+
+  <!-- 1 -->
+  <text class="step" x="370" y="84">1</text>
+  <path class="msg" d="M360,92 L124,92"/>
+  <text class="lbl" x="150" y="86">create restricted, non-exportable AK</text>
+  <path class="msg" d="M120,112 L356,112"/>
+  <text class="lbl" x="150" y="128">AK public, EK certificate</text>
+
+  <!-- 2 -->
+  <text class="step" x="370" y="160">2</text>
+  <path class="msg" d="M360,166 L596,166"/>
+  <text class="lbl" x="384" y="160">EK cert, AK public</text>
+  <path class="msg" d="M600,190 L364,190"/>
+  <text class="lbl" x="384" y="206">MakeCredential(EK, AK name, secret)</text>
+  <path class="msg" d="M360,222 L124,222"/>
+  <text class="lbl" x="150" y="216">ActivateCredential</text>
+  <path class="msg" d="M120,242 L356,242"/>
+  <text class="lbl" x="150" y="258">recovered secret</text>
+  <path class="msg" d="M360,270 L596,270"/>
+  <text class="lbl" x="384" y="264">secret (AK proven in same TPM)</text>
+
+  <!-- 3 -->
+  <text class="step" x="610" y="298">3</text>
+  <rect class="self" x="528" y="304" width="176" height="44" rx="5"/>
+  <text class="lbl" x="536" y="322">EK cert chains to an</text>
+  <text class="lbl" x="536" y="339">allowlisted vendor root?</text>
+
+  <!-- 4 -->
+  <text class="step" x="446" y="396">4</text>
+  <rect class="self" x="282" y="372" width="156" height="28" rx="5"/>
+  <text class="lbl" x="290" y="391">generate SLH-DSA key</text>
+  <path class="msg" d="M360,424 L124,424"/>
+  <text class="lbl" x="134" y="418">Quote(nonce ‖ SHAKE256(id pk))</text>
+  <path class="msg" d="M120,440 L356,440"/>
+  <text class="lbl" x="150" y="456">AK-signed quote</text>
+
+  <!-- 5 -->
+  <text class="step" x="370" y="476">5</text>
+  <path class="msg" d="M360,484 L596,484"/>
+  <text class="lbl" x="384" y="478">quote, id pk → register 1 node per EK</text>
+</svg>

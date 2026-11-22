@@ -1,0 +1,106 @@
+# Glossary
+
+AK (Attestation Key)
+: A restricted signing key created inside the TPM that can only sign TPM-generated data such as
+  quotes. It cannot be exported.
+
+CKKS
+: An FHE scheme for approximate arithmetic on vectors of real or complex numbers.
+
+Committee
+: The set of nodes chosen for one epoch to hold shares of a threshold key and perform its
+  operations.
+
+dm-verity
+: A Linux feature that checks every block of a read-only filesystem against a signed hash tree,
+  so modified files are detected on read.
+
+DKG (Distributed Key Generation)
+: A protocol in which a committee jointly creates a key so that each member ends up with one
+  share and the full key never exists anywhere.
+
+ECDAA (Elliptic-Curve Direct Anonymous Attestation)
+: A TPM 2.0 feature that proves a key belongs to some genuine TPM from an approved group without
+  revealing which TPM.
+
+EK (Endorsement Key)
+: A key unique to each TPM, with a certificate from the chip vendor. It identifies the chip and
+  roots its hardware identity.
+
+Epoch
+: A fixed period after which nodes re-attest, committees rotate and key shares are refreshed.
+
+FHE (Fully Homomorphic Encryption)
+: Encryption that allows arbitrary computation on ciphertexts, producing an encrypted result.
+
+fTPM / dTPM
+: A firmware TPM runs inside the main processor's security subsystem (Intel PTT, AMD fTPM). A
+  discrete TPM is a separate chip on the motherboard bus.
+
+IMA (Integrity Measurement Architecture)
+: A Linux subsystem that measures files before they are executed or read and can enforce an
+  allowlist.
+
+KMAC
+: A keyed hash and key-derivation function built on Keccak, specified in NIST SP 800-185.
+
+ML-DSA / ML-KEM / SLH-DSA
+: NIST post-quantum standards for lattice signatures (FIPS 204), lattice key encapsulation
+  (FIPS 203) and stateless hash-based signatures (FIPS 205).
+
+PCR (Platform Configuration Register)
+: A TPM register that can only be extended (new = hash(old ‖ measurement)), so its value records
+  the sequence of everything measured during boot.
+
+Pluton
+: A security processor built into some newer laptop CPUs that can provide the TPM 2.0 function.
+
+Post-quantum
+: Classical algorithms, run on ordinary computers, that are believed to resist attacks by
+  quantum computers. It does not imply any quantum hardware.
+
+Proactive resharing
+: Re-randomising the shares of a threshold key, possibly to a new committee, without changing
+  the key, so that old shares become useless.
+
+Quote
+: A TPM statement, signed by an AK, of selected PCR values plus caller-supplied data such as a
+  nonce.
+
+Sealing
+: Encrypting data to a TPM so that it can only be decrypted when the PCRs satisfy a policy.
+
+Shamir secret sharing
+: Splitting a secret into *n* shares as points on a random polynomial of degree *t − 1*; any *t*
+  shares recover it and fewer reveal nothing.
+
+Slashing
+: Confiscating some or all of a node's stake as a penalty for provable misbehaviour.
+
+STARK
+: A family of transparent zero-knowledge proof systems that rely only on hash functions, and are
+  therefore the post-quantum candidate for SHARD.
+
+Sybil attack
+: One party running many identities to gain disproportionate influence.
+
+t-of-n
+: A threshold scheme where any *t* of *n* share holders can act and *t − 1* cannot.
+
+TFHE
+: An FHE scheme with fast bootstrapping, suited to boolean and small-integer computation.
+
+TPM (Trusted Platform Module)
+: A standard hardware security component (TCG TPM 2.0) that stores keys, records boot
+  measurements and produces signed attestations.
+
+UKI (Unified Kernel Image)
+: A single signed EFI binary containing the kernel, initrd and command line, so the whole boot
+  payload is measured and verified as one unit.
+
+vTPM
+: A virtual TPM provided by a hypervisor or cloud. SHARD rejects it because its EK does not chain
+  to a hardware vendor.
+
+ZK (Zero-knowledge proof)
+: A proof that a statement is true which reveals nothing beyond that fact.

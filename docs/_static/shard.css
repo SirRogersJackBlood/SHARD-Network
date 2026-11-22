@@ -1,0 +1,36 @@
+/* Small additions on top of Furo. Keep this file short. */
+
+/* Status pill used on spec pages: Decided / Open / Would change if */
+.status-decided,
+.status-open,
+.status-trigger {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 0.25em;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.status-decided { background: #d7f0dd; color: #14532d; }
+.status-open    { background: #fdf0c8; color: #713f12; }
+.status-trigger { background: #dde7fb; color: #1e3a8a; }
+
+body[data-theme="dark"] .status-decided { background: #14532d; color: #d7f0dd; }
+body[data-theme="dark"] .status-open    { background: #713f12; color: #fdf0c8; }
+body[data-theme="dark"] .status-trigger { background: #1e3a8a; color: #dde7fb; }
+
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) .status-decided { background: #14532d; color: #d7f0dd; }
+  body:not([data-theme="light"]) .status-open    { background: #713f12; color: #fdf0c8; }
+  body:not([data-theme="light"]) .status-trigger { background: #1e3a8a; color: #dde7fb; }
+}
+
+/* Diagrams are SVG source files; give them a light card so they read in dark mode. */
+img.diagram {
+  background: #ffffff;
+  border-radius: 0.4em;
+  padding: 0.75em;
+  width: 100%;
+  max-width: 760px;
+}
+
+table.docutils td, table.docutils th { vertical-align: top; }

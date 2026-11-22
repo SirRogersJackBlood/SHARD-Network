@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">SHARD architecture layers</title>
+  <desc id="d">Six stacked layers. From bottom: hardware attestation, node OS image, transport, committees and coordination, privacy layer with data availability beside it, and the application interface that host chains call.</desc>
+  <defs>
+    <style>
+      .box { stroke: #334155; stroke-width: 1.2; rx: 8; }
+      .name { font-size: 16px; font-weight: 600; fill: #0f172a; }
+      .sub { font-size: 12.5px; fill: #334155; }
+      .note { font-size: 12px; fill: #475569; font-style: italic; }
+    </style>
+  </defs>
+
+  <!-- 6: application interface -->
+  <rect class="box" x="20" y="20" width="680" height="58" fill="#e0e7ff"/>
+  <text class="name" x="36" y="45">6 · Application interface</text>
+  <text class="sub" x="36" y="66">Coprocessor API that host chains call · private contracts · user SDK</text>
+
+  <!-- 5: privacy + DA -->
+  <rect class="box" x="20" y="92" width="470" height="70" fill="#dcfce7"/>
+  <text class="name" x="36" y="117">5 · Privacy layer</text>
+  <text class="sub" x="36" y="138">Threshold keys (DKG + resharing) · ZK proofs · threshold FHE</text>
+  <text class="note" x="36" y="155">Users are private because of this layer</text>
+  <rect class="box" x="502" y="92" width="198" height="70" fill="#f1f5f9"/>
+  <text class="name" x="516" y="117">Data availability</text>
+  <text class="sub" x="516" y="138">RedTail-X 4+2 erasure</text>
+  <text class="sub" x="516" y="155">coding · non-secret role</text>
+
+  <!-- 4: committees -->
+  <rect class="box" x="20" y="176" width="680" height="58" fill="#fef9c3"/>
+  <text class="name" x="36" y="201">4 · Committees and coordination</text>
+  <text class="sub" x="36" y="222">Randomness beacon · committee selection by stake + TPM identity · epochs · BFT if a chain is needed</text>
+
+  <!-- 3: transport -->
+  <rect class="box" x="20" y="248" width="680" height="58" fill="#fae8ff"/>
+  <text class="name" x="36" y="273">3 · Transport</text>
+  <text class="sub" x="36" y="294">X25519MLKEM768 in TLS 1.3 (RFC 10024) · SLH-DSA-signed messages · eclipse-resistant peers</text>
+
+  <!-- 2: node OS -->
+  <rect class="box" x="20" y="320" width="680" height="58" fill="#ffedd5"/>
+  <text class="name" x="36" y="345">2 · Node OS image</text>
+  <text class="sub" x="36" y="366">Signed unified kernel image · dm-verity read-only root · secrets sealed to PCR policy · IMA</text>
+
+  <!-- 1: hardware -->
+  <rect class="box" x="20" y="392" width="680" height="58" fill="#fee2e2"/>
+  <text class="name" x="36" y="417">1 · Hardware attestation</text>
+  <text class="sub" x="36" y="438">TPM 2.0 · vendor-rooted EK · AK quotes every epoch · one identity per EK</text>
+  <text class="note" x="470" y="417">Only decides who may join</text>
+</svg>

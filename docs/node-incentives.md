@@ -54,12 +54,13 @@ before the work share pays much for relaying (see *Open* below).
 ```
 
 **The pool.** Each epoch has a reward budget *B*, fixed in advance from measured operator
-costs. Fees collected that epoch, *F*, pay first. Issuance covers any gap, up to that
-epoch's cap *C*:
+costs. Fees collected that epoch, *F*, pay first, after a fixed share φ is burned
+({doc}`token`). Issuance covers any gap, up to that epoch's cap *C* and the remaining
+issuance headroom under the maximum supply:
 
 ```text
-issuance  = min( max(0, B − F), C )
-pool      = F + issuance
+issuance  = min( max(0, B − (1 − φ) · F), C, headroom )
+pool      = (1 − φ) · F + issuance
 ```
 
 When fees exceed the budget, issuance is zero. Unused cap is not carried forward, so there is
@@ -104,7 +105,7 @@ study.
 
 ## Stake and slashing
 
-- **Minimum self-bond** per TPM identity. It is the price of an identity, so it must be large
+- **Minimum self-bond** per TPM identity (draft: 10,000 SHRD, see {doc}`token`). It is the price of an identity, so it must be large
   enough that buying many TPMs and bonding them all is expensive, but small enough that an
   ordinary person can run one laptop.
 - **Delegation cap** per node. Delegation beyond the cap earns nothing extra, so delegators
@@ -140,7 +141,7 @@ measured uptime; fees first with issuance limited to filling the gap, under a ha
 can only be lowered.
 
 <span class="status-open">Open</span> Every parameter: budget *B*, issuance cap schedule *C*
-(see the token design), α, β, ρ, *U*, *W*, the minimum bond, the delegation cap, commission
+({doc}`token`), α, β, ρ, *U*, *W*, the minimum bond, the delegation cap, commission
 bounds, slash sizes, the work cost table, the relay-receipt protocol, validator set size, and
 whether slashed funds are burned or pooled.
 

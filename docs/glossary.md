@@ -4,6 +4,10 @@ AK (Attestation Key)
 : A restricted signing key created inside the TPM that can only sign TPM-generated data such as
   quotes. It cannot be exported.
 
+Burn
+: Permanently destroying tokens. A fixed share of every SHARD fee is burned, and burned SHRD
+  never frees room for new issuance.
+
 CKKS
 : An FHE scheme for approximate arithmetic on vectors of real or complex numbers.
 
@@ -90,6 +94,10 @@ Self-bond
 Shamir secret sharing
 : Splitting a secret into *n* shares as points on a random polynomial of degree *t − 1*; any *t*
   shares recover it and fewer reveal nothing.
+
+SHRD
+: The planned native token of the SHARD chain, used for fees, stake and node rewards. None
+  exists yet.
 
 Slashing
 : Confiscating some or all of a node's stake as a penalty for provable misbehaviour.

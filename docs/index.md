@@ -27,7 +27,8 @@ is useful on its own.
 Read as an acronym, SHARD stands for **S**ecret-sharing, **H**ardware-**A**ttested,
 **R**esilient, **D**istributed network. **SHRD** is the short form used in identifiers and
 domain-separation labels (for example the key-derivation label `SHRD-key`, see
-{doc}`identity-keys`). It is not a ticker, and no token exists.
+{doc}`identity-keys`). It is also the name of the network's planned native token
+({doc}`token`). No SHRD exists yet.
 
 Earlier internal drafts used a different working name. The name still needs a trademark and
 collision check before any public launch (see {doc}`open-decisions`).
@@ -72,6 +73,7 @@ node-hardware
 node-os-attestation
 identity-keys
 node-incentives
+token
 privacy-layer
 crypto-register
 known-limits

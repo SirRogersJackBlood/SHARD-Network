@@ -65,8 +65,8 @@ The full plan, and an honest list of what is not built yet, is on {doc}`rollout`
 ## Common questions
 
 **Is there a token I can buy?**
-No. No token exists. Nothing on this site is an offer, and any token design comes after the
-prototypes.
+No. A native token called SHRD is being designed ({doc}`token`), but none exists and none is
+for sale. Nothing on this site is an offer.
 
 **Can I earn anything by testing?**
 Not today. The hardware test is volunteer work that helps decide whether the design is

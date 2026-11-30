@@ -21,7 +21,7 @@ produced and published.
 | Committees, randomness beacon, epochs | Not started |
 | SHARD L1 chain: consensus, execution, light-client bridge | Not started. Own L1 decided; execution model is an {doc}`open decision <open-decisions>` |
 | Node incentives, staking and slashing | **Mechanism drafted** ({doc}`node-incentives`); every parameter open |
-| Token supply and design | Not designed |
+| SHRD token design | **Drafted** ({doc}`token`); every number open; legal review not started |
 | External cryptography review, audits, bug bounty | Not started |
 | Open-source licence and public repository | **Done.** Apache-2.0; github.com/SirRogersJackBlood/SHARD-Network |
 | Release signing key and download host | Not chosen |

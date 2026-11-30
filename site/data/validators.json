@@ -1,0 +1,7 @@
+{
+  "network": "testnet",
+  "status": "not-started",
+  "updated": null,
+  "genesis_bonds": { "cohort_size": 1000, "bond_shrd": 10000, "lock_days": 90 },
+  "nodes": []
+}

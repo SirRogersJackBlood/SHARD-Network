@@ -1,6 +1,7 @@
 # Builds the landing page (site/) and developer docs (docs/) and publishes them to GitHub Pages:
 #   https://<owner>.github.io/SHARD-Network/       landing page
 #   https://<owner>.github.io/SHARD-Network/docs/  developer docs
+#   https://<owner>.github.io/SHARD-Network/app/   operator console
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
 name: Publish site
 
@@ -26,6 +27,13 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-fund --no-audit
+        working-directory: app
       - run: pip install -r requirements.txt
       - name: Acceptance checks
         run: python tools/check_acceptance.py

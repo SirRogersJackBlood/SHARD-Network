@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Api, Network, Node, NodeEvent, RewardEpoch, Stake } from "./api/types.ts";
+import { DEMO_OPERATOR, mockApi } from "./api/mock.ts";
+import { httpApi } from "./api/http.ts";
+import { connectWallet, hasWallet, onAccountsChanged } from "./lib/wallet.ts";
+import { shortAddress } from "./lib/format.ts";
+import { RewardsChart } from "./components/RewardsChart.tsx";
+import { ActionsPanel, AttestationPanel, EventsPanel, RelayPanel, StakePanel, StatusPanel } from "./components/Panels.tsx";
+
+type Config = { api: string | null; chainName: string };
+const isDemo = () => new URLSearchParams(location.search).has("demo");
+
+export function App() {
+  const [config, setConfig] = useState<Config | null>(null);
+  const [demo, setDemo] = useState(isDemo());
+  const [address, setAddress] = useState<string | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("config.json", { cache: "no-store" })
+      .then((r) => r.json() as Promise<Config>)
+      .catch(() => ({ api: null, chainName: "SHARD testnet" }))
+      .then(setConfig);
+    return onAccountsChanged(setAddress);
+  }, []);
+
+  const api: Api | null = useMemo(() => (demo ? mockApi : config?.api ? httpApi(config.api) : null), [demo, config]);
+  const operator = demo ? DEMO_OPERATOR : address;
+
+  const startDemo = () => {
+    const u = new URL(location.href);
+    u.searchParams.set("demo", "");
+    history.replaceState(null, "", u.toString().replace("demo=", "demo"));
+    setDemo(true);
+  };
+  const connect = async () => {
+    setWalletError(null);
+    try {
+      const a = await connectWallet();
+      if (!a) setWalletError("No browser wallet found. Install a MetaMask-compatible wallet to connect.");
+      setAddress(a);
+    } catch (e) {
+      setWalletError(e instanceof Error ? e.message : "The wallet refused the connection.");
+    }
+  };
+
+  return (
+    <>
+      <header className="bar">
+        <a className="brand" href="../index.html"><img src="../assets/logo.svg" alt="" width="40" height="26" />SHARD</a>
+        <span className="bar-title">Operator console</span>
+        <nav className="bar-nav">
+          <a href="../validators.html">Validators</a>
+          <a href="../docs/operator-api.html">API</a>
+          {demo ? <span className="wallet-chip demo-chip">Demo operator</span> : address ? (
+            <span className="wallet-chip" title={address}>{shortAddress(address)}</span>
+          ) : (
+            <button className="btn-gold" onClick={connect} title={hasWallet() ? undefined : "No browser wallet detected"}>Connect wallet</button>
+          )}
+        </nav>
+      </header>
+
+      <main className="wrap">
+        {demo && <p className="banner banner-demo" role="status">Demo data. This is not a real node, and SHRD amounts are illustrative only.</p>}
+        {walletError && <p className="banner banner-warn" role="alert">{walletError}</p>}
+
+        {!config ? <p className="muted">Loading…</p> : !api ? (
+          <NotStarted onDemo={startDemo} />
+        ) : !operator ? (
+          <section className="hero-card">
+            <h1>Connect the wallet that owns your node's stake</h1>
+            <p className="muted">Your wallet address finds your nodes. The console only reads it; nothing is signed.</p>
+            <button className="btn-gold" onClick={connect}>Connect wallet</button>
+          </section>
+        ) : (
+          <Console api={api} operator={operator} />
+        )}
+      </main>
+
+      <footer className="foot-note">
+        Design draft. No network or token exists, and nothing here is an offer. Apache-2.0.
+      </footer>
+    </>
+  );
+}
+
+function NotStarted({ onDemo }: { onDemo: () => void }) {
+  return (
+    <section className="hero-card">
+      <p className="kicker">Operator console</p>
+      <h1>The testnet hasn't started yet</h1>
+      <p className="muted">When it does, connect the wallet that owns your node's stake to see its attestation, Relay
+        progress, stake, rewards and any penalties, all in one place.</p>
+      <div className="row">
+        <button className="btn-gold" onClick={onDemo}>Explore with demo data</button>
+        <a className="btn-ghost" href="../docs/test-your-hardware.html">Test your hardware</a>
+      </div>
+    </section>
+  );
+}
+
+function Console({ api, operator }: { api: Api; operator: string }) {
+  const [network, setNetwork] = useState<Network | null>(null);
+  const [nodes, setNodes] = useState<Node[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [stake, setStake] = useState<Stake | null>(null);
+  const [rewards, setRewards] = useState<RewardEpoch[]>([]);
+  const [events, setEvents] = useState<NodeEvent[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setError(null);
+    Promise.all([api.network(), api.operatorNodes(operator)])
+      .then(([n, list]) => { setNetwork(n); setNodes(list); setSelected(list[0]?.id ?? null); })
+      .catch((e) => setError(String(e)));
+  }, [api, operator]);
+
+  const load = useCallback((id: string) => {
+    Promise.all([api.stake(id), api.rewards(id, 48), api.events(id, 10)])
+      .then(([s, r, e]) => { setStake(s); setRewards(r); setEvents(e); })
+      .catch((e) => setError(String(e)));
+  }, [api]);
+  useEffect(() => { if (selected) load(selected); }, [selected, load]);
+
+  if (error) return <p className="banner banner-warn" role="alert">Could not load data: {error}</p>;
+  if (!nodes || !network) return <p className="muted">Loading…</p>;
+  if (nodes.length === 0) return (
+    <section className="hero-card">
+      <h1>No nodes for this address</h1>
+      <p className="muted">{shortAddress(operator)} doesn't own the stake of any enrolled node yet.</p>
+    </section>
+  );
+
+  const node = nodes.find((n) => n.id === selected) ?? nodes[0];
+  return (
+    <>
+      <div className="node-tabs" role="tablist" aria-label="Your nodes">
+        {nodes.map((n) => (
+          <button key={n.id} role="tab" aria-selected={n.id === node.id} className={n.id === node.id ? "on" : ""} onClick={() => setSelected(n.id)}>
+            <strong>{n.name ?? "Unnamed node"}</strong><span className="mono">{n.id}</span>
+          </button>
+        ))}
+        <span className="epoch">Epoch {network.epoch} · {network.chain_id}</span>
+      </div>
+
+      <div className="grid">
+        <StatusPanel node={node} network={network} />
+        <RelayPanel node={node} network={network} />
+        <AttestationPanel node={node} />
+        {stake && <StakePanel stake={stake} network={network} />}
+        <section className="panel panel-wide"><RewardsChart data={rewards} /></section>
+        <EventsPanel events={events} />
+        <ActionsPanel />
+      </div>
+    </>
+  );
+}

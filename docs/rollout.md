@@ -19,7 +19,8 @@ produced and published.
 | Threshold FHE (shared state) | Not started. Not benchmarked on laptops |
 | Network transport (ML-KEM hybrid TLS, peer selection) | Not started |
 | Committees, randomness beacon, epochs | Not started |
-| SHARD L1 chain: consensus, execution, light-client bridge | Not started. Own L1 decided; execution model is an {doc}`open decision <open-decisions>` |
+| SHARD L1 chain: consensus, EVM execution, light-client bridge | Not started. Own L1 and EVM execution decided ({doc}`open-decisions`) |
+| Platform app: node operator console | **Built against a mock API** (`app/`, served at `/app/`); goes live when the testnet API exists |
 | Node incentives, staking and slashing | **Mechanism drafted** ({doc}`node-incentives`); every parameter open |
 | SHRD token design | **Drafted** ({doc}`token`); every number open; legal review not started |
 | External cryptography review, audits, bug bounty | Not started |

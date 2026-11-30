@@ -4,6 +4,7 @@
 
     _site/            the landing page (site/)
     _site/docs/       the developer docs (Sphinx build of docs/)
+    _site/app/        the operator console (Vite build of app/; needs Node.js and npm)
 
 Used by the GitHub Pages workflow and for local previews. Warnings fail the docs build.
 """
@@ -30,6 +31,20 @@ def main() -> int:
     if r.returncode != 0:
         return r.returncode
     shutil.rmtree(OUT / "docs" / ".doctrees", ignore_errors=True)
+
+    app = ROOT / "app"
+    if (app / "package.json").exists():
+        npm = shutil.which("npm") or shutil.which("npm.cmd")
+        if not npm:
+            print("npm not found: the operator console needs Node.js to build", file=sys.stderr)
+            return 1
+        if not (app / "node_modules").exists():
+            if subprocess.run([npm, "ci", "--no-fund", "--no-audit"], cwd=app).returncode != 0:
+                return 1
+        for script in ("test", "build"):
+            if subprocess.run([npm, "run", script], cwd=app).returncode != 0:
+                return 1
+        shutil.copytree(app / "dist", OUT / "app")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     print(f"site assembled in {OUT}")
     return 0

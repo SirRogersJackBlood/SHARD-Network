@@ -8,3 +8,5 @@ prototype/**/*.exe
 prototype/**/*report*.json
 dist/
 _site/
+app/node_modules/
+app/dist/

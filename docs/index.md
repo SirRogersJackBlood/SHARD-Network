@@ -74,6 +74,7 @@ node-os-attestation
 identity-keys
 node-incentives
 token
+operator-api
 privacy-layer
 crypto-register
 known-limits

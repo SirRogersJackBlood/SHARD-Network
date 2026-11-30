@@ -167,9 +167,8 @@ Rules for every bucket:
 
 ## Units
 
-1 SHRD divides into smaller base units. The number of decimal places follows the execution
-model, which is still open: 18 if SHARD is EVM-compatible, 6 if it uses a Cosmos SDK-style
-module.
+1 SHRD divides into 10¹⁸ base units (18 decimal places), the EVM standard, because the SHARD
+chain is EVM-compatible ({doc}`open-decisions`).
 
 ## Legal
 
@@ -187,7 +186,7 @@ with no sale, including locked genesis operator bonds.
 
 <span class="status-open">Open</span> The draft numbers above (*M*, *G*, bucket sizes, the cap
 schedule, φ) until Phase 1 data and legal review confirm them; the reward budget *B*; the fee
-pricing model; decimal places; vesting terms; governance use; the qualification period *W*; and
+pricing model; vesting terms; governance use; the qualification period *W*; and
 whether the genesis operator bond proposal survives legal review.
 
 <span class="status-trigger">Would change if</span> Phase 1 data show fees can never plausibly

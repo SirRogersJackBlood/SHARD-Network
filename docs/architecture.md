@@ -54,16 +54,18 @@ is **not** a secrecy mechanism, because parity shares leak data.
 
 Applications run on the SHARD chain itself: users submit encrypted transactions and receive
 results with a proof or threshold signature. Other chains reach SHARD through one rate-limited
-light-client bridge. The execution model (EVM-compatible, CosmWasm-style or custom) is an open
-decision.
+light-client bridge. The chain is EVM-compatible; privacy features are built-in modules that
+contracts call ({doc}`open-decisions`). The first app is the operator console
+({doc}`operator-api`).
 
 ## Decision status
 
-<span class="status-decided">Decided</span> The layer order, and the rule that layers 1–2 may
-gate membership but may never be the reason data stays secret.
+<span class="status-decided">Decided</span> The layer order; the rule that layers 1–2 may gate
+membership but may never be the reason data stays secret; SHARD as its own L1 with BFT
+consensus; an EVM-compatible execution layer.
 
-<span class="status-open">Open</span> Whether layer 4 needs its own consensus, and the execution
-model in layer 6.
+<span class="status-open">Open</span> Validator set size, epoch length, and how the privacy
+modules are exposed to EVM contracts.
 
 <span class="status-trigger">Would change if</span> Phase 1 benchmarks show threshold FHE is
 too slow on laptops; layer 5 would then ship ZK-only for v1.

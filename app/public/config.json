@@ -1,0 +1,5 @@
+{
+  "api": null,
+  "chainName": "SHARD testnet",
+  "note": "Set \"api\" to the testnet indexer's base URL (for example https://api.example/v1/..) once it exists. While it is null the console shows the not-started state and offers demo data."
+}

@@ -8,7 +8,7 @@ the **Decided** section below.
 |---|---|---|
 | **Deployment shape** | Decided: own L1 chain | See [Decided](#decided-shard-runs-its-own-l1-chain) below. |
 | **Consensus** | CometBFT-style BFT with a validator set limited to TPM-attested, staked nodes; or a custom BFT | CometBFT: reviewed, widely deployed code, and BFT with rotating committees suits laptop churn. |
-| **Execution** | EVM-compatible on the SHARD chain; CosmWasm-style; a custom VM | EVM-compatible if Ethereum developers and tooling are the priority; Secret itself proposed moving SCRT to Arbitrum ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
+| **Execution** | Decided: EVM-compatible | See [Decided](#decided-the-shard-chain-is-evm-compatible) below. Secret itself proposed moving SCRT to Arbitrum, toward Ethereum tooling ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
 | **Private contract model** | ZK circuits; threshold-FHE contracts; a mix | A mix: ZK for owned state, FHE for shared state ({doc}`privacy-layer`). |
 | **Token role** | Gas, staking and slashing collateral, operator rewards, governance | Decided: SHRD pays fees, backs stake and funds node rewards ({doc}`token`, {doc}`node-incentives`); use in governance still open. |
 | **Token supply** | Fixed; capped inflation; fee-funded | Decided: a hard maximum supply, part of every fee burned, issuance only to fill the reward gap under a cap that can only be lowered ({doc}`token`). Numbers open. No unplanned mints, unlike Secret's roughly 75% one-time dilution ([RootData](https://www.rootdata.com/news/733391)). |
@@ -50,6 +50,25 @@ existing stack (inherits that stack's sequencer and upgrade keys).
 <span class="status-trigger">Would change if</span> Phase 1 shows laptop validators cannot keep
 a BFT chain live through normal churn, or the treasury model cannot fund validators without
 unplanned mints. Either would reopen a coprocessor design.
+
+## Decided: the SHARD chain is EVM-compatible
+
+<span class="status-decided">Decided</span> on 30 November 2026 by the project owner. The SHARD
+L1 runs an EVM-compatible execution layer (a Cosmos EVM-style module over its BFT consensus).
+
+- **Contracts** are written in Solidity and use standard Ethereum tooling.
+- **Wallets** are MetaMask-style (EIP-1193); SHRD uses **18 decimal places**.
+- **Privacy features** (shielded transfers, threshold decryption, FHE) are built-in modules
+  that contracts call through fixed addresses, so the EVM itself does not change.
+- **Two keys per operator:** an EVM address owns the stake and receives rewards; the node's
+  post-quantum identity key stays on the machine ({doc}`identity-keys`).
+
+**Alternatives rejected.** CosmWasm (smaller developer and wallet base); a custom VM (every
+wallet, SDK and tool would have to be built first).
+
+<span class="status-trigger">Would change if</span> the privacy modules cannot be exposed to
+the EVM without weakening their guarantees, or EVM gas accounting cannot price proof
+verification and encrypted computation fairly.
 
 ## How a row closes
 

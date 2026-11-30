@@ -40,7 +40,20 @@ Every specification page has three parts:
 - <span class="status-open">Open</span> what is still being chosen.
 - <span class="status-trigger">Would change if</span> the evidence that would reopen a decision.
 
-Start with {doc}`why` and {doc}`threat-model`, then {doc}`architecture`.
+New here? Read {doc}`plain-english`, see {doc}`how SHARD compares <compare>`, and why it is {doc}`built not to go under <built-to-last>`. You can help today by
+running the {doc}`hardware test <test-your-hardware>` on your computer.
+
+For the technical design, start with {doc}`why` and {doc}`threat-model`, then {doc}`architecture`.
+
+```{toctree}
+:caption: Start here
+:maxdepth: 1
+
+plain-english
+compare
+built-to-last
+test-your-hardware
+```
 
 ```{toctree}
 :caption: Background
@@ -69,6 +82,7 @@ known-limits
 
 open-decisions
 roadmap
+rollout
 ```
 
 ```{toctree}

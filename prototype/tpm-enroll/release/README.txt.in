@@ -1,0 +1,19 @@
+SHARD hardware test (shard-enroll @VERSION@)
+=============================================
+
+This checks whether this computer's TPM 2.0 chip can join the SHARD network.
+It changes nothing permanent: the test key it creates is deleted when it finishes.
+
+Windows (PowerShell, "Run as administrator"):
+    .\shard-enroll.exe -out "$HOME\shard-report.json"
+
+Linux:
+    sudo ./shard-enroll -out "$HOME/shard-report.json"
+
+The last line says "would enroll" or lists what failed.
+
+Share the report: attach shard-report.json to a "Hardware report" issue on the SHARD
+repository. It contains your computer model, CPU and TPM details, but no TPM key or
+serial number.
+
+Design draft, not live: there is no network, token or reward yet.

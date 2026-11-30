@@ -30,7 +30,8 @@ import (
 	"shard/prototype/tpm-enroll/internal/verifier"
 )
 
-const toolVersion = "0.1.0"
+// toolVersion is set at release time with -ldflags "-X main.toolVersion=...".
+var toolVersion = "dev"
 
 // Report is the JSON written by the tool. It is designed to be shared: it contains no EK
 // public key, EK serial number or other stable chip identifier unless -include-ek-fingerprint
@@ -109,7 +110,12 @@ func main() {
 	fetch := flag.Bool("fetch-ek-cert", false, "if the OS has no EK certificate, fetch it from the vendor's EK service (sends a hash of the EK to Intel or AMD)")
 	withFP := flag.Bool("include-ek-fingerprint", false, "include the EK fingerprint in the report (a stable identifier for this chip)")
 	pcrs := flag.Bool("pcrs", false, "include SHA-256 PCR values 0-23 in the report")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("shard-enroll", toolVersion)
+		return
+	}
 
 	r := run(*allowPath, *rootsDir, *fetch, *withFP, *pcrs)
 	b, _ := json.MarshalIndent(r, "", "  ")
@@ -453,4 +459,6 @@ func printSummary(r *Report, path string) {
 		}
 	}
 	fmt.Println("  report:", path)
+	fmt.Println("  Share it: attach the report to a Hardware report on the SHARD repository.")
+	fmt.Println("  It holds no EK key or serial number; see docs/test-your-hardware.")
 }

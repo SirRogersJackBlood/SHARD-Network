@@ -1,0 +1,52 @@
+name: Hardware report
+description: Share the result of the SHARD hardware test (shard-enroll) on your computer.
+title: "Hardware report: <laptop or desktop model>"
+labels: ["hardware-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Run the hardware test (see "Test your hardware" on the docs site),
+        then attach the `shard-report.json` it wrote. The report contains your computer model,
+        CPU and TPM details, but no TPM key or serial number. Please don't add anything personal.
+  - type: input
+    id: model
+    attributes:
+      label: Computer model
+      placeholder: e.g. Lenovo ThinkPad T14 Gen 3 (AMD)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: ["Windows 11", "Windows 10", "Linux", "Other"]
+    validations:
+      required: true
+  - type: dropdown
+    id: elevated
+    attributes:
+      label: Did you run it as administrator / with sudo?
+      options: ["Yes", "No"]
+    validations:
+      required: true
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: What did the last line say?
+      options: ["would enroll", "would NOT enroll", "it crashed or did not finish"]
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Drag shard-report.json here, or paste its contents.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Error messages, BIOS settings you changed, whether the TPM is a separate chip, etc.

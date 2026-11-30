@@ -6,3 +6,4 @@ __pycache__/
 # prototype build outputs and reports
 prototype/**/*.exe
 prototype/**/*report*.json
+dist/

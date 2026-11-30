@@ -81,3 +81,10 @@ What this changes in the spec:
 - The `tpmtool` vulnerability check is Windows-only and parses English output.
 - Node and verifier run in one process; the network protocol between them is not built yet.
 - The EK registry is in memory only.
+
+## Releases
+
+`release/build_release.py` builds signed, reproducible Windows and Linux archives plus
+installers (`install.ps1`, `install.sh`) that verify the signature and SHA-256 before
+installing. The process and gates are on the site's *Release and rollout* page; the tester
+instructions are on *Test your hardware*.

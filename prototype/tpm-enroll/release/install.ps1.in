@@ -1,0 +1,55 @@
+# SHARD hardware test installer for Windows (shard-enroll @VERSION@).
+# Downloads the release, checks its SHA-256 (and signature, if this release is signed),
+# installs it under %LOCALAPPDATA%\SHARD and runs the test as administrator.
+#   Set $env:SHARD_NO_RUN = '1' to install without running.
+$ErrorActionPreference = 'Stop'
+$Version = '@VERSION@'
+$Base    = '@BASE_URL@'
+$Signer  = '@SIGNER@'
+$Name    = "shard-enroll-$Version-windows-amd64"
+$Dest    = Join-Path $env:LOCALAPPDATA "SHARD\shard-enroll\$Version"
+$Work    = Join-Path ([IO.Path]::GetTempPath()) ("shard-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Force $Work | Out-Null
+
+function Get-ReleaseFile($file) {
+    $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot $file } else { $null }
+    if ($local -and (Test-Path $local)) { Copy-Item $local (Join-Path $Work $file); return }
+    if (-not $Base) { throw "No release URL is set and $file is not next to this script." }
+    Invoke-WebRequest -UseBasicParsing "$Base/$file" -OutFile (Join-Path $Work $file)
+}
+
+try {
+    Get-ReleaseFile "$Name.zip"
+    Get-ReleaseFile 'SHA256SUMS'
+    if ($Signer) {
+        Get-ReleaseFile 'SHA256SUMS.sig'
+        if (-not (Get-Command ssh-keygen -ErrorAction SilentlyContinue)) {
+            throw 'This release is signed but ssh-keygen (Windows OpenSSH Client) is not installed.'
+        }
+        Set-Content -Encoding ascii (Join-Path $Work 'signers') "shard-release $Signer"
+        # Redirect through cmd.exe: a PowerShell 5.1 pipe would re-encode the bytes being verified.
+        cmd.exe /c "ssh-keygen -Y verify -f `"$Work\signers`" -I shard-release -n shard-release -s `"$Work\SHA256SUMS.sig`" < `"$Work\SHA256SUMS`" >nul"
+        if ($LASTEXITCODE -ne 0) { throw 'Signature check FAILED. Do not use this download.' }
+        Write-Host 'Signature OK'
+    } else {
+        Write-Host 'Note: unsigned development release; checking SHA-256 only.'
+    }
+    $want = (Select-String -Path (Join-Path $Work 'SHA256SUMS') -Pattern "  $Name\.zip$").Line.Split(' ')[0]
+    $got  = (Get-FileHash -Algorithm SHA256 (Join-Path $Work "$Name.zip")).Hash.ToLower()
+    if (-not $want -or $want -ne $got) { throw "SHA-256 mismatch for $Name.zip. Do not use this download." }
+    Write-Host 'SHA-256 OK'
+
+    if (Test-Path $Dest) { Remove-Item -Recurse -Force $Dest }
+    Expand-Archive (Join-Path $Work "$Name.zip") -DestinationPath (Split-Path $Dest)
+    Move-Item (Join-Path (Split-Path $Dest) $Name) $Dest
+    Write-Host "Installed to $Dest"
+} finally {
+    Remove-Item -Recurse -Force $Work -ErrorAction SilentlyContinue
+}
+
+if ($env:SHARD_NO_RUN -eq '1') { return }
+$Report = Join-Path $HOME 'shard-report.json'
+Write-Host 'Starting the test as administrator (Windows will ask you to approve)...'
+$cmd = "Set-Location '$Dest'; .\shard-enroll.exe -out '$Report'; Read-Host 'Press Enter to close'"
+Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList @('-NoProfile', '-Command', $cmd)
+if (Test-Path $Report) { Write-Host "Report: $Report  (attach it to a Hardware report issue)" }

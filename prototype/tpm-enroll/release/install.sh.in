@@ -1,0 +1,56 @@
+#!/bin/sh
+# SHARD hardware test installer for Linux (shard-enroll @VERSION@).
+# Downloads the release, checks its SHA-256 (and signature, if this release is signed),
+# installs it under ~/.local/share/shard and runs the test with sudo (the TPM needs root).
+#   SHARD_NO_RUN=1 sh install.sh   installs without running.
+set -eu
+VERSION='@VERSION@'
+BASE='@BASE_URL@'
+SIGNER='@SIGNER@'
+
+case "$(uname -s)" in Linux) ;; *) echo "This installer is for Linux." >&2; exit 1 ;; esac
+case "$(uname -m)" in
+  x86_64|amd64) ARCH=amd64 ;;
+  aarch64|arm64) ARCH=arm64 ;;
+  *) echo "Unsupported CPU: $(uname -m)" >&2; exit 1 ;;
+esac
+NAME="shard-enroll-$VERSION-linux-$ARCH"
+DEST="${XDG_DATA_HOME:-$HOME/.local/share}/shard/shard-enroll/$VERSION"
+HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo "")
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+fetch() {
+  if [ -n "$HERE" ] && [ -f "$HERE/$1" ]; then cp "$HERE/$1" "$WORK/$1"; return; fi
+  [ -n "$BASE" ] || { echo "No release URL is set and $1 is not next to this script." >&2; exit 1; }
+  if command -v curl >/dev/null; then curl -fsSL "$BASE/$1" -o "$WORK/$1"
+  else wget -qO "$WORK/$1" "$BASE/$1"; fi
+}
+
+fetch "$NAME.tar.gz"
+fetch SHA256SUMS
+if [ -n "$SIGNER" ]; then
+  fetch SHA256SUMS.sig
+  command -v ssh-keygen >/dev/null || { echo "This release is signed; install openssh-client to verify it." >&2; exit 1; }
+  echo "shard-release $SIGNER" > "$WORK/signers"
+  ssh-keygen -Y verify -f "$WORK/signers" -I shard-release -n shard-release \
+    -s "$WORK/SHA256SUMS.sig" < "$WORK/SHA256SUMS" >/dev/null \
+    || { echo "Signature check FAILED. Do not use this download." >&2; exit 1; }
+  echo "Signature OK"
+else
+  echo "Note: unsigned development release; checking SHA-256 only."
+fi
+(cd "$WORK" && grep "  $NAME.tar.gz\$" SHA256SUMS | sha256sum -c --quiet -) \
+  || { echo "SHA-256 mismatch for $NAME.tar.gz. Do not use this download." >&2; exit 1; }
+echo "SHA-256 OK"
+
+rm -rf "$DEST" && mkdir -p "$(dirname "$DEST")"
+tar -xzf "$WORK/$NAME.tar.gz" -C "$(dirname "$DEST")"
+mv "$(dirname "$DEST")/$NAME" "$DEST"
+echo "Installed to $DEST"
+
+[ "${SHARD_NO_RUN:-0}" = 1 ] && exit 0
+REPORT="$HOME/shard-report.json"
+echo "Running the test with sudo (the TPM device needs root)..."
+(cd "$DEST" && sudo ./shard-enroll -out "$REPORT") || true
+[ -f "$REPORT" ] && sudo chown "$(id -u):$(id -g)" "$REPORT" && echo "Report: $REPORT  (attach it to a Hardware report issue)"

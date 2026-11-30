@@ -26,6 +26,7 @@ REQUIRED_PAGES = [
     "index", "why", "threat-model", "architecture", "node-hardware", "node-os-attestation",
     "identity-keys", "privacy-layer", "crypto-register", "known-limits", "open-decisions",
     "roadmap", "glossary", "contributing",
+    "plain-english", "compare", "built-to-last", "test-your-hardware", "rollout",
 ]
 SPEC_PAGES = [
     "threat-model", "architecture", "node-hardware", "node-os-attestation", "identity-keys",

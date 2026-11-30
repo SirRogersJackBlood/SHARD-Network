@@ -20,6 +20,8 @@ deployment-shape and execution rows of {doc}`open-decisions` have answers.
 
 ### Phase 1 · Prototypes and benchmarks
 
+- **Public hardware survey:** volunteers run the {doc}`hardware test <test-your-hardware>`;
+  see {doc}`rollout` for the release process and gates.
 - TPM enrolment and per-epoch quotes on a sample of real laptops from each vendor root,
   including Pluton machines. *Started:* `prototype/tpm-enroll/`, first run on an Intel PTT
   laptop (see {doc}`node-hardware`).

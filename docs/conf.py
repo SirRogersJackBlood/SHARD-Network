@@ -62,4 +62,5 @@ linkcheck_ignore = [
     r"https://cryptopotato\.com/.*",
     r"https://doi\.org/10\.1145/.*",
     r"https://scrt\.network/blog/.*",
+    r"https://blockworks\.co/.*",  # added 2026-11-30
 ]

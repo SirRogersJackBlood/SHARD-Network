@@ -71,6 +71,7 @@ architecture
 node-hardware
 node-os-attestation
 identity-keys
+node-incentives
 privacy-layer
 crypto-register
 known-limits

@@ -27,10 +27,11 @@ REQUIRED_PAGES = [
     "identity-keys", "privacy-layer", "crypto-register", "known-limits", "open-decisions",
     "roadmap", "glossary", "contributing",
     "plain-english", "compare", "built-to-last", "test-your-hardware", "rollout",
+    "node-incentives",
 ]
 SPEC_PAGES = [
     "threat-model", "architecture", "node-hardware", "node-os-attestation", "identity-keys",
-    "privacy-layer", "crypto-register", "known-limits",
+    "privacy-layer", "crypto-register", "known-limits", "node-incentives",
 ]
 
 # Names of other projects. Any line that mentions one must carry a link on that line.

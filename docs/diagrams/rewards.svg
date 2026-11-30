@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">SHARD reward flow per epoch</title>
+  <desc id="d">Fees and, only when fees fall short, capped issuance fill the epoch reward pool. The pool splits into an availability share paid to attested, online nodes, weighted higher for Relays, and a work share paid for verified work. Each node's reward is split between the operator's commission and its delegators.</desc>
+  <defs>
+    <style>
+      .box { stroke: #334155; stroke-width: 1.2; }
+      .h { font-size: 14px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+      .s { font-size: 11.5px; fill: #334155; text-anchor: middle; }
+      .arrow { stroke: #0f172a; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="40" y="20" width="250" height="62" rx="8" fill="#dcfce7"/>
+  <text class="h" x="165" y="45">Transaction fees</text>
+  <text class="s" x="165" y="66">paid first</text>
+  <rect class="box" x="430" y="20" width="250" height="62" rx="8" fill="#fef9c3"/>
+  <text class="h" x="555" y="45">Capped issuance</text>
+  <text class="s" x="555" y="66">only fills the gap to the budget</text>
+
+  <path class="arrow" d="M165,82 L330,132"/>
+  <path class="arrow" d="M555,82 L390,132"/>
+
+  <rect class="box" x="235" y="134" width="250" height="56" rx="8" fill="#e0e7ff"/>
+  <text class="h" x="360" y="158">Epoch reward pool</text>
+  <text class="s" x="360" y="177">budget set before launch</text>
+
+  <path class="arrow" d="M300,190 L190,238"/>
+  <path class="arrow" d="M420,190 L530,238"/>
+
+  <rect class="box" x="40" y="240" width="300" height="70" rx="8" fill="#f1f5f9"/>
+  <text class="h" x="190" y="263">Availability share (α)</text>
+  <text class="s" x="190" y="282">attested + online this epoch</text>
+  <text class="s" x="190" y="299">weight: Relay tier × capped delegation</text>
+  <rect class="box" x="380" y="240" width="300" height="70" rx="8" fill="#f1f5f9"/>
+  <text class="h" x="530" y="263">Work share (1 − α)</text>
+  <text class="s" x="530" y="282">verified relay, storage, committee</text>
+  <text class="s" x="530" y="299">and proof work, by cost table</text>
+
+  <path class="arrow" d="M190,310 L330,352"/>
+  <path class="arrow" d="M530,310 L390,352"/>
+
+  <rect class="box" x="210" y="354" width="300" height="60" rx="8" fill="#ffedd5"/>
+  <text class="h" x="360" y="378">Node reward</text>
+  <text class="s" x="360" y="398">operator commission · rest to delegators pro rata</text>
+</svg>

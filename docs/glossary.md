@@ -23,6 +23,10 @@ ECDAA (Elliptic-Curve Direct Anonymous Attestation)
 : A TPM 2.0 feature that proves a key belongs to some genuine TPM from an approved group without
   revealing which TPM.
 
+Delegation
+: Holders assigning stake to a node operator they trust. In SHARD it is capped per node and
+  shares in both rewards and slashing.
+
 EK (Endorsement Key)
 : A key unique to each TPM, with a certificate from the chip vendor. It identifies the chip and
   roots its hardware identity.
@@ -40,6 +44,11 @@ fTPM / dTPM
 IMA (Integrity Measurement Architecture)
 : A Linux subsystem that measures files before they are executed or read and can enforce an
   allowlist.
+
+Issuance cap
+: The most new tokens that may be created in an epoch. SHARD issues only enough to fill the
+  gap between fees and the reward budget, never more than the cap, and the cap can only be
+  lowered.
 
 KMAC
 : A keyed hash and key-derivation function built on Keccak, specified in NIST SP 800-185.
@@ -67,8 +76,16 @@ Quote
 : A TPM statement, signed by an AK, of selected PCR values plus caller-supplied data such as a
   nonce.
 
+Relay
+: A node tier earned by proving high uptime over a rolling window. Relays carry more traffic
+  and data, stand by for committees, and earn at a higher availability weight.
+
 Sealing
 : Encrypting data to a TPM so that it can only be decrypted when the PCRs satisfy a policy.
+
+Self-bond
+: The minimum stake every TPM identity must lock itself before it can join. It is the price of
+  an identity and the first thing slashed for misbehaviour.
 
 Shamir secret sharing
 : Splitting a secret into *n* shares as points on a random polynomial of degree *t − 1*; any *t*

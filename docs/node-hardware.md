@@ -29,7 +29,8 @@ root. That check alone rejects VMware vTPMs, swtpm and cloud vTPMs, because thei
 3. **Check the EK certificate** against the vendor-root allowlist below.
 4. **Bind the post-quantum identity.** The node generates its SLH-DSA identity key
    ({doc}`identity-keys`). A TPM quote whose `qualifyingData` contains the verifier's nonce and
-   `SHAKE256(identity public key)` binds the identity to this chip.
+   `SHAKE256(identity public key)` binds the identity to this chip. The node also signs the
+   nonce with the identity key, proving it holds the private key.
 5. **Register.** Each EK registers exactly one node. An EK that misbehaves is slashed and
    blacklisted permanently.
 
@@ -54,6 +55,33 @@ Practical notes the implementation must handle:
   against real devices in Phase 1.
 - **The allowlist is data, not code.** It is versioned, signed and changed through governance,
   with each root's certificate hash published.
+
+## Firmware with known flaws
+
+Some TPM firmware has published flaws that leak keys. For example, timing leaks in ECDSA
+signing were found in Intel PTT and an STMicroelectronics chip
+([TPM-FAIL](https://tpm.fail), 2019; Windows reports affected machines under
+[ADV190024](https://msrc.microsoft.com/update-guide/vulnerability/ADV190024)). The first
+enrollment prototype run hit exactly this on an unpatched Intel PTT laptop. The verifier must:
+
+- refuse ECC attestation keys on firmware known to leak ECDSA keys, and use RSA-2048 there;
+- keep a governed list of vulnerable firmware versions next to the vendor allowlist;
+- refuse RSA EKs with the ROCA fingerprint ([CVE-2017-15361](https://nvd.nist.gov/vuln/detail/CVE-2017-15361)): some Infineon chips generated RSA keys whose private key can be computed from the public key;
+- record the firmware version in every enrollment so affected nodes can be found later.
+
+## Prototype status
+
+The Phase 1 enrollment prototype lives in `prototype/tpm-enroll/`. On the first laptop tested
+(Intel PTT, Windows), every step passed when run as administrator: the EK certificate
+verified to Intel's EK root, credential activation, the identity-binding quote, proof of
+possession and the one-node-per-EK check. As a standard user, credential activation fails
+because Windows only lets administrators use the EK. Real nodes run the SHARD Linux image as
+root, so this only affects Windows as a data-collection platform.
+
+Vendor roots for the prototype come from Microsoft's signed TrustedTpm bundle; the Intel root
+was cross-checked byte-for-byte against Intel's own download. That bundle files an
+"AMD Pluton Global Factory" CA under AMD, which suggests at least some Pluton EKs chain to a
+chip vendor rather than to Microsoft. This needs confirming on a Pluton laptop.
 
 ## Virtual TPM rejection
 

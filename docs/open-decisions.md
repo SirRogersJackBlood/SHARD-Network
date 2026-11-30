@@ -8,7 +8,7 @@ against the reasoning.
 |---|---|---|
 | **Deployment shape** | (a) Standalone L1 (b) Privacy coprocessor that existing chains call (c) Rollup or appchain on an existing stack | (b) first: Zero Network shut down after concluding a standalone chain was the wrong path ([The Block](https://www.theblock.co/post/402296/zero-network-wind-down)). |
 | **Consensus** (if a chain is needed) | CometBFT-style BFT; a committee chosen by stake and TPM identity | BFT with rotating committees, which suits laptop churn. |
-| **Execution** | EVM-compatible; CosmWasm-style; a custom VM | EVM if the goal is Ethereum liquidity; Secret itself proposed moving SCRT to Arbitrum ([Secret forum](https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
+| **Execution** | EVM-compatible; CosmWasm-style; a custom VM | EVM if the goal is Ethereum liquidity; Secret itself proposed moving SCRT to Arbitrum ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
 | **Private contract model** | ZK circuits; threshold-FHE contracts; a mix | A mix: ZK for owned state, FHE for shared state ({doc}`privacy-layer`). |
 | **Token role** | Gas, staking and slashing collateral, operator rewards, governance | Staking collateral is required, because it backs TPM identities. |
 | **Token supply** | Fixed; capped inflation; fee-funded | No unplanned mints: avoid a repeat of Secret's roughly 75% one-time dilution ([RootData](https://www.rootdata.com/news/733391)). |

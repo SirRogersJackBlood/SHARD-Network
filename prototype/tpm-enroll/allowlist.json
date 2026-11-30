@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "vendors": [
+    { "name": "Intel PTT",           "tcg_vendor_id": "INTC", "kind": "firmware" },
+    { "name": "AMD fTPM",            "tcg_vendor_id": "AMD",  "kind": "firmware" },
+    { "name": "Infineon",            "tcg_vendor_id": "IFX",  "kind": "discrete" },
+    { "name": "Nuvoton",             "tcg_vendor_id": "NTC",  "kind": "discrete" },
+    { "name": "STMicroelectronics",  "tcg_vendor_id": "STM",  "kind": "discrete" }
+  ],
+  "excluded": [
+    { "name": "Microsoft",           "tcg_vendor_id": "MSFT", "kind": "virtual",
+      "note": "Hyper-V / Azure vTPM. Pluton-based TPMs may also report MSFT; they must be told apart by EK chain (open item)." },
+    { "name": "VMware",              "tcg_vendor_id": "VMW",  "kind": "virtual" },
+    { "name": "Google",              "tcg_vendor_id": "GOOG", "kind": "virtual" },
+    { "name": "IBM software TPM",    "tcg_vendor_id": "IBM",  "kind": "software",
+      "note": "swtpm and the IBM reference TPM report IBM." }
+  ]
+}

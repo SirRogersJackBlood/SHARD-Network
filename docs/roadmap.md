@@ -21,7 +21,8 @@ deployment-shape and execution rows of {doc}`open-decisions` have answers.
 ### Phase 1 · Prototypes and benchmarks
 
 - TPM enrolment and per-epoch quotes on a sample of real laptops from each vendor root,
-  including Pluton machines.
+  including Pluton machines. *Started:* `prototype/tpm-enroll/`, first run on an Intel PTT
+  laptop (see {doc}`node-hardware`).
 - Reference node image: reproducible UKI build, dm-verity root, signed PCR policy, sealing and
   resealing across an update.
 - DKG and proactive resharing across a committee of laptops with realistic churn.

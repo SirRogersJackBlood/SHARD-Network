@@ -2,3 +2,7 @@
 _build/
 __pycache__/
 *.pyc
+
+# prototype build outputs and reports
+prototype/**/*.exe
+prototype/**/*report*.json

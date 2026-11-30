@@ -5,7 +5,7 @@
 | Key | Algorithm | Where it lives | Lifetime |
 |---|---|---|---|
 | Endorsement Key (EK) | TPM vendor key (RSA or ECC) | Inside the TPM, never exported | Life of the chip |
-| Attestation Key (AK) | ECC P-256, restricted signing | Inside the TPM, never exported | Re-created on re-enrolment |
+| Attestation Key (AK) | RSA-2048 (default) or ECC P-256, restricted signing; ECC refused on firmware with known ECDSA flaws | Inside the TPM, never exported | Re-created on re-enrolment |
 | Node identity key | SLH-DSA-SHAKE-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | Derived from a seed sealed to the PCR policy | Life of the enrolment |
 | Transport keys | ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) + X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)) | Ephemeral, per session | One session |
 | Threshold key shares | Scheme-dependent (see {doc}`privacy-layer`) | Sealed to the PCR policy | Refreshed every resharing epoch |
@@ -60,6 +60,19 @@ TPM 2.0 quotes use classical ECC signatures. That is acceptable because each quo
 fresh nonce and is only checked once, within the epoch: a future quantum attacker cannot go back
 and forge a quote that was already accepted. The long-lived identity that persists across
 epochs is the post-quantum SLH-DSA key.
+
+## Proof of possession
+
+Binding a public key with a quote proves which TPM vouched for it, not that the node holds the
+matching private key. Without a further check, an operator could register someone else's
+identity key under their own TPM. The node therefore also signs the verifier's nonce with the
+identity key (FIPS 205 context string `SHRD-enroll v1`), and the verifier checks that signature
+before registering.
+
+Measured in the Phase 1 enrollment prototype on a 2017 laptop CPU (Intel i7-8550U):
+SLH-DSA-SHAKE-128s key generation took about 190 ms, signing about 1.4 s and verification about
+2 ms. That is acceptable for enrollment and per-epoch duties and supports using ML-DSA for
+frequent gossip signatures.
 
 ## Operator privacy: ECDAA
 

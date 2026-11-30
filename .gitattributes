@@ -1,3 +1,7 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 *.svg text eol=lf
+# Vendor certificates must keep their exact bytes (MANIFEST.tsv records SHA-256)
+prototype/tpm-enroll/roots/** -text
+prototype/tpm-enroll/roots/*.md text eol=lf
+prototype/tpm-enroll/roots/MANIFEST.tsv text eol=lf

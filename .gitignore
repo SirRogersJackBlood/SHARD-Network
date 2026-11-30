@@ -7,3 +7,4 @@ __pycache__/
 prototype/**/*.exe
 prototype/**/*report*.json
 dist/
+_site/

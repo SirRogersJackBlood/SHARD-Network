@@ -11,6 +11,7 @@ produced and published.
 | Hardware check: TPM enrollment, EK chain, identity binding | **Prototype works.** Tested on one Intel PTT laptop; `prototype/tpm-enroll/` |
 | Vendor root list (AMD, Infineon, Intel, Nuvoton, STMicro) | **Imported** from Microsoft's signed bundle; needs review and trimming |
 | Release pipeline and installers | **Built and tested locally.** Not yet published |
+| Public website: mountain landing page plus hosted developer docs | **Built.** Publishes to GitHub Pages on every push to `main` once Pages is enabled |
 | Node OS image (signed boot image, sealing, epoch quotes) | Not started |
 | Threshold keys: key generation, signing, resharing | Not started. Post-quantum verifiable sharing still to choose |
 | RedTail-X erasure coding for data availability | Exists as separate project code; not integrated |
@@ -18,10 +19,11 @@ produced and published.
 | Threshold FHE (shared state) | Not started. Not benchmarked on laptops |
 | Network transport (ML-KEM hybrid TLS, peer selection) | Not started |
 | Committees, randomness beacon, epochs | Not started |
-| Coprocessor interface and host-chain verifier contracts | Not started. Execution model is an {doc}`open decision <open-decisions>` |
+| SHARD L1 chain: consensus, execution, light-client bridge | Not started. Own L1 decided; execution model is an {doc}`open decision <open-decisions>` |
 | Token, staking and slashing | Not designed (Phase 2) |
 | External cryptography review, audits, bug bounty | Not started |
-| Open-source licence, release signing key, public repository and download host | Not chosen |
+| Open-source licence and public repository | **Done.** Apache-2.0; github.com/SirRogersJackBlood/SHARD-Network |
+| Release signing key and download host | Not chosen |
 
 ## Rollout stages
 
@@ -32,7 +34,7 @@ These map onto the {doc}`roadmap` phases.
 
 Volunteers run the {doc}`hardware test <test-your-hardware>` and share reports.
 
-- **Entry:** licence chosen, release signing key created, first signed release published.
+- **Entry:** release signing key created; first signed release published.
 - **Exit:** passing reports from every allowlisted vendor, including at least one Pluton
   laptop, one discrete TPM and one Linux machine; the vendor root list reviewed and trimmed;
   every failure category understood and documented.

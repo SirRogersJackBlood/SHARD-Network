@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 700" role="img" aria-labelledby="t d">
+  <title id="t">A key split into shards</title>
+  <desc id="d">A golden key broken into separate pieces, each held apart, over a faceted mountain.</desc>
+  <rect width="560" height="700" fill="#122B37"/>
+  <g stroke="rgba(255,255,255,0.08)">
+    <polygon points="0,700 180,420 330,700" fill="#1B3A48"/>
+    <polygon points="180,420 300,330 330,700" fill="#22475A"/>
+    <polygon points="300,330 560,520 330,700" fill="#1D4050"/>
+    <polygon points="560,520 560,700 330,700" fill="#183644"/>
+    <polygon points="300,330 420,250 560,520" fill="#2A5568"/>
+  </g>
+  <!-- key, broken into five shards with gaps -->
+  <g fill="none" stroke="#FBD784" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="150" cy="250" r="62" transform="rotate(-6 150 250)"/>
+    <path d="M226 252 L282 256"/>
+    <path d="M304 250 L356 254"/>
+    <path d="M378 250 L430 246 L430 282"/>
+    <path d="M454 238 L476 236 L476 268"/>
+  </g>
+  <g fill="#FBD784" opacity="0.9">
+    <polygon points="286,300 300,282 308,306"/>
+    <polygon points="360,316 380,304 372,330"/>
+    <polygon points="440,320 452,300 462,326"/>
+  </g>
+</svg>

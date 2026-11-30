@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 330 880 545" role="img" aria-labelledby="t">
+  <title id="t">SHARD</title>
+  <!-- A peak built from separate facets with small gaps between them; one shard is gold. -->
+  <polygon points="203,843 390,618 425,627 563,519 600,600" fill="#8FBFE0"/>
+  <polygon points="425,622 629,345 607,606 563,516" fill="#EEF6FC"/>
+  <polygon points="629,345 723,474 612,606" fill="#C6E0F3"/>
+  <polygon points="727,478 870,672 754,598 640,606" fill="#FBD784"/>
+  <polygon points="203,843 600,612 505,697 540,770" fill="#355C7F"/>
+  <polygon points="505,697 607,618 582,860" fill="#B9D0E6"/>
+  <polygon points="607,618 664,697 582,860" fill="#7EA1C0"/>
+  <polygon points="642,616 754,600 880,688 1050,843" fill="#4E7397"/>
+  <polygon points="642,616 1050,843 728,740" fill="#26476A"/>
+</svg>

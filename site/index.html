@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SHARD · Every mountain is made of shards</title>
+  <meta name="description" content="SHARD is a privacy blockchain where no computer ever holds a secret worth stealing. Design draft, not live.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SHARD · Every mountain is made of shards">
+  <meta property="og:description" content="A privacy blockchain where no computer ever holds a secret worth stealing. Design draft, not live.">
+  <meta property="og:url" content="https://sirrogersjackblood.github.io/SHARD-Network/">
+  <meta property="og:image" content="https://sirrogersjackblood.github.io/SHARD-Network/assets/photos/social-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A snow-capped mountain peak under a deep blue sky">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="image" href="assets/photos/peak-blue.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top" id="top">
+    <a class="logo" href="#top" aria-label="SHARD home"><img src="assets/logo.svg" alt="" width="44" height="28">SHARD</a>
+    <nav aria-label="Main">
+      <a href="#idea">The idea</a>
+      <a href="#hardware">Your computer</a>
+      <a href="#lessons">Built to last</a>
+      <a href="docs/index.html">Docs</a>
+      <a class="nav-cta" href="docs/test-your-hardware.html">Test your hardware</a>
+    </nav>
+  </header>
+
+  <aside class="rail rail-left" aria-label="Project links">
+    <span class="rail-label">Open source</span>
+    <a href="https://github.com/SirRogersJackBlood/SHARD-Network" aria-label="SHARD on GitHub">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
+    </a>
+  </aside>
+
+  <nav class="rail rail-right" aria-label="Sections">
+    <a href="#top" data-section="top">Start</a>
+    <a href="#idea" data-section="idea">01</a>
+    <a href="#hardware" data-section="hardware">02</a>
+    <a href="#lessons" data-section="lessons">03</a>
+    <span class="rail-track" aria-hidden="true"><span class="rail-thumb"></span></span>
+  </nav>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="layer layer-photo" src="assets/photos/peak-blue.webp" alt="" fetchpriority="high">
+    <div class="hero-copy">
+      <p class="kicker">A privacy blockchain</p>
+      <h1 id="hero-title">Every mountain is made of shards.</h1>
+      <p class="lede">SHARD splits every secret into shards held by different computers. Break into one machine and you get one shard, and one shard is useless on its own.</p>
+      <p class="status">Design draft · not live · no token exists</p>
+      <a class="scroll" href="#idea">Scroll down <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+
+  <main id="main">
+    <section class="feature" id="idea" data-num="01">
+      <div class="feature-copy">
+        <p class="kicker">The idea</p>
+        <h2>No computer holds a secret worth stealing</h2>
+        <p>Blockchains are public: every balance and trade is visible forever. Privacy networks fix that by letting computers work on data they cannot read.</p>
+        <p>The usual way is to trust a locked area inside each server's chip with one master secret. When that lock is picked, everyone is exposed. SHARD never puts the whole secret anywhere. Keys are cut into shards spread across many independent computers, and the shards are reshuffled regularly so stolen pieces go stale.</p>
+        <a class="more" href="docs/plain-english.html">Read the plain-English guide <span aria-hidden="true">→</span></a>
+      </div>
+      <img class="feature-art" src="assets/photos/key-shards.webp" width="560" height="700" loading="lazy" alt="A crystal key shattering into separate shards in front of a snow-capped peak">
+    </section>
+
+    <section class="feature feature-flip" id="hardware" data-num="02">
+      <div class="feature-copy">
+        <p class="kicker">Your computer</p>
+        <h2>Your laptop already carries the badge</h2>
+        <p>Almost every laptop and desktop made since 2016 has a small security chip called a TPM. SHARD uses it as an ID badge: proof that a node is one real computer running untampered software. It is never trusted to keep a secret.</p>
+        <p>That means ordinary computers can run the network instead of data-centre servers. You can check yours today with a one-minute, open-source test that changes nothing on your machine.</p>
+        <a class="more" href="docs/test-your-hardware.html">Test your hardware <span aria-hidden="true">→</span></a>
+      </div>
+      <img class="feature-art" src="assets/photos/chip-ridge.webp" width="560" height="700" loading="lazy" alt="A security chip on a circuit board whose gold traces rise into mountain ridges">
+    </section>
+
+    <section class="feature" id="lessons" data-num="03">
+      <div class="feature-copy">
+        <p class="kicker">Built to last</p>
+        <h2>Designed against the ways networks die</h2>
+        <p>Others went under in ways you can see coming. SHARD is designed against each one:</p>
+        <ul class="lessons">
+          <li><strong>One hardware break exposed everyone</strong> on <a href="https://scrt.network/blog/secret-network-2026-roadmap">Secret Network</a>. SHARD has no single secret to steal.</li>
+          <li><strong>A bridge was drained</strong> of about $4.7M (<a href="https://crypto.news/axelar-shuts-down-secret-network-bridge-routes-after-4-7m-exploit/">crypto.news</a>). SHARD plans one rate-limited, light-client bridge.</li>
+          <li><strong>The core team left</strong> (<a href="https://cryptoslate.com/layer-1-network-dilutes-supply-by-75-overnight-to-fund-survival-after-main-developer-quits/">CryptoSlate</a>). SHARD is open source with builds anyone can reproduce.</li>
+          <li><strong>Running a chain cost too much</strong> for <a href="https://www.theblock.co/post/402296/zero-network-wind-down">Zero</a>. SHARD is validated by laptops, not servers.</li>
+          <li><strong>An emergency mint diluted holders</strong> by about 75% (<a href="https://www.rootdata.com/news/733391">RootData</a>). SHARD sets its supply rules before launch.</li>
+        </ul>
+        <a class="more" href="docs/built-to-last.html">Why SHARD is built not to go under <span aria-hidden="true">→</span></a>
+      </div>
+      <img class="feature-art" src="assets/photos/summit-cairn.webp" width="560" height="700" loading="lazy" alt="A stone cairn of stacked rocks on a summit ridge above the clouds">
+    </section>
+
+    <section class="path" aria-labelledby="path-title">
+      <img class="path-photo" src="assets/photos/peak-dawn.webp" alt="" loading="lazy">
+      <p class="kicker">The path up</p>
+      <h2 id="path-title">Where SHARD is today</h2>
+      <ol class="stages">
+        <li class="here"><span class="stage-num">A</span><strong>Hardware survey</strong><span>Volunteers test their computers. <em>We are here.</em></span></li>
+        <li><span class="stage-num">B</span><strong>Node alpha</strong><span>A closed group runs the node software on real laptops.</span></li>
+        <li><span class="stage-num">C</span><strong>Public testnet</strong><span>Anyone runs a node, nothing of value at stake, audits under way.</span></li>
+        <li><span class="stage-num">D</span><strong>Launch decision</strong><span>Only if every earlier gate passed. No date is set.</span></li>
+      </ol>
+      <p class="path-note">What is built and what is still missing is listed openly on the <a href="docs/rollout.html">release and rollout</a> page.</p>
+      <div class="ctas">
+        <a class="button" href="docs/test-your-hardware.html">Test your hardware</a>
+        <a class="button button-ghost" href="docs/index.html">Read the docs</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <a class="logo" href="#top"><img src="assets/logo.svg" alt="" width="44" height="28">SHARD</a>
+      <p>Every mountain is made of shards. A privacy blockchain where no computer holds a secret worth stealing.</p>
+    </div>
+    <div>
+      <p class="foot-head">Learn</p>
+      <a href="docs/plain-english.html">Plain English</a>
+      <a href="docs/compare.html">Compared with Secret and Zero</a>
+      <a href="docs/built-to-last.html">Built to last</a>
+    </div>
+    <div>
+      <p class="foot-head">Build</p>
+      <a href="docs/index.html">Developer docs</a>
+      <a href="docs/rollout.html">Release and rollout</a>
+      <a href="https://github.com/SirRogersJackBlood/SHARD-Network">GitHub</a>
+    </div>
+    <p class="fine">Design draft. No network or token exists, and nothing on this site is an offer. Code licensed under Apache-2.0. Layout inspired by the MNTN landing-page concept by Kryston Schwarze.</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

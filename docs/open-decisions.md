@@ -1,14 +1,14 @@
 # Open decisions
 
-This is a living page. None of these has to be settled before Phase 0 ships. Each row records
-the options, the current leaning and the reason, so that the eventual decision can be checked
-against the reasoning.
+This is a living page. Each open row records the options, the current leaning and the reason,
+so that the eventual decision can be checked against the reasoning. Closed decisions move to
+the **Decided** section below.
 
 | Decision | Options | Leaning, and why |
 |---|---|---|
-| **Deployment shape** | (a) Standalone L1 (b) Privacy coprocessor that existing chains call (c) Rollup or appchain on an existing stack | (b) first: Zero Network shut down after concluding a standalone chain was the wrong path ([The Block](https://www.theblock.co/post/402296/zero-network-wind-down)). |
-| **Consensus** (if a chain is needed) | CometBFT-style BFT; a committee chosen by stake and TPM identity | BFT with rotating committees, which suits laptop churn. |
-| **Execution** | EVM-compatible; CosmWasm-style; a custom VM | EVM if the goal is Ethereum liquidity; Secret itself proposed moving SCRT to Arbitrum ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
+| **Deployment shape** | Decided: own L1 chain | See [Decided](#decided-shard-runs-its-own-l1-chain) below. |
+| **Consensus** | CometBFT-style BFT with a validator set limited to TPM-attested, staked nodes; or a custom BFT | CometBFT: reviewed, widely deployed code, and BFT with rotating committees suits laptop churn. |
+| **Execution** | EVM-compatible on the SHARD chain; CosmWasm-style; a custom VM | EVM-compatible if Ethereum developers and tooling are the priority; Secret itself proposed moving SCRT to Arbitrum ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
 | **Private contract model** | ZK circuits; threshold-FHE contracts; a mix | A mix: ZK for owned state, FHE for shared state ({doc}`privacy-layer`). |
 | **Token role** | Gas, staking and slashing collateral, operator rewards, governance | Staking collateral is required, because it backs TPM identities. |
 | **Token supply** | Fixed; capped inflation; fee-funded | No unplanned mints: avoid a repeat of Secret's roughly 75% one-time dilution ([RootData](https://www.rootdata.com/news/733391)). |
@@ -19,15 +19,37 @@ against the reasoning.
 | **Discrete TPMs** | Equal to firmware TPMs; extra stake; not allowed | Extra stake, because of bus-interposer attacks ({doc}`known-limits`). |
 | **ECDAA at launch** | At launch; after launch; never | After launch, once vendor support is measured ({doc}`identity-keys`). |
 
-## The two answers Phase 2 depends on
+## Decided: SHARD runs its own L1 chain
 
-The **deployment shape** and **execution** rows decide how the token and contracts are planned.
-They are expected to be answered at the end of Phase 0, informed by these questions:
+<span class="status-decided">Decided</span> on 30 November 2026 by the project owner. SHARD will
+be its own layer-1 blockchain with a native token, rather than a coprocessor called from an
+existing chain.
 
-- Which existing chains would call SHARD first, and what verification can they afford on-chain
-  (proof size, signature size)?
-- Does SHARD need its own ordering, or can the host chain order jobs?
-- Is Ethereum liquidity the goal, or is the coprocessor chain-agnostic?
+**Why an L1.**
+
+- **Staking must back TPM identities directly.** One node per TPM, slashing and the permanent
+  blacklist are enforced by consensus itself, not by a contract on someone else's chain.
+- **Committees and key resharing need their own clock.** Epochs, the randomness beacon and
+  resharing are scheduled by the chain, without paying another chain's gas or waiting on its
+  block times.
+- **Private state lives natively.** STARK proofs are tens to hundreds of kilobytes; storing and
+  checking them on SHARD avoids another chain's data costs.
+- **One native token for fees and stake**, with no bridged collateral at the heart of security.
+
+**What it costs, and how SHARD keeps the cost down.** Running its own chain is what ended Zero
+([The Block](https://www.theblock.co/post/402296/zero-network-wind-down)). SHARD answers that
+by: validators that are laptops and desktops rather than data-centre servers; reusing reviewed
+consensus code (CometBFT) rather than writing new consensus; open-source standard tooling for
+explorer and RPC; one rate-limited, light-client bridge rather than many; and a treasury sized
+before launch.
+
+**Alternatives rejected.** A coprocessor called from an existing chain (cheaper to run, but
+slashing and committee scheduling would depend on another chain); a rollup or appchain on an
+existing stack (inherits that stack's sequencer and upgrade keys).
+
+<span class="status-trigger">Would change if</span> Phase 1 shows laptop validators cannot keep
+a BFT chain live through normal churn, or the treasury model cannot fund validators without
+unplanned mints. Either would reopen a coprocessor design.
 
 ## How a row closes
 

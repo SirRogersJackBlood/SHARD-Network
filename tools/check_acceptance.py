@@ -38,7 +38,7 @@ OTHER_PROJECTS = re.compile(
     r"Secret Network|Secret's|\bSecret\b(?= (itself|forum|2026|,|\|))|SCRT|Zero Network|"
     r"Zerion|Axelar|wiretap\.fail|tee\.fail|faulTPM|TPM Genie|CometBFT chain"
 )
-LINK = re.compile(r"\]\(https?://")
+LINK = re.compile(r"\]\(https?://|href=\"https?://")
 
 PROJECT_PRIMITIVES = ["Refracting Light", "QTL"]
 OFF_PATH = re.compile(r"not on the security path", re.I)
@@ -64,9 +64,15 @@ def fail(msg: str) -> None:
     failures.append(msg)
 
 
+SITE = ROOT / "site"
+
+
 def pages() -> dict[str, list[str]]:
-    return {p.stem: p.read_text(encoding="utf-8").splitlines()
-            for p in sorted(DOCS.glob("*.md"))}
+    """Docs pages keyed by stem, plus landing-page HTML keyed by its path under site/."""
+    out = {p.stem: p.read_text(encoding="utf-8").splitlines() for p in sorted(DOCS.glob("*.md"))}
+    for p in sorted(SITE.rglob("*.html")):
+        out["site/" + p.relative_to(SITE).as_posix()] = p.read_text(encoding="utf-8").splitlines()
+    return out
 
 
 def check_pages_exist(src: dict[str, list[str]]) -> None:
@@ -138,8 +144,9 @@ def check_spec_sections(src: dict[str, list[str]]) -> None:
 
 
 def check_diagrams(src: dict[str, list[str]]) -> None:
-    for path in DOCS.rglob("*"):
-        if path.suffix.lower() in RASTER and "_build" not in path.parts:
+    # Photographs on the landing page are not diagrams; they live in site/assets/photos/.
+    for path in [*DOCS.rglob("*"), *SITE.rglob("*")]:
+        if path.suffix.lower() in RASTER and "_build" not in path.parts and "photos" not in path.parts:
             fail(f"[diagrams] raster image in repo (commit SVG source instead): {path.relative_to(ROOT)}")
     for name, lines in src.items():
         for m in IMAGE_REF.finditer("\n".join(lines)):

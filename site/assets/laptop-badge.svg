@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 700" role="img" aria-labelledby="t d">
+  <title id="t">A laptop with a security chip</title>
+  <desc id="d">An ordinary laptop whose built-in TPM chip shows a check mark, proving it is real hardware.</desc>
+  <rect width="560" height="700" fill="#122B37"/>
+  <g stroke="rgba(255,255,255,0.08)">
+    <polygon points="0,700 0,470 220,560" fill="#183644"/>
+    <polygon points="0,470 260,380 220,560" fill="#1D4050"/>
+    <polygon points="260,380 560,460 220,560" fill="#22475A"/>
+    <polygon points="220,560 560,460 560,700" fill="#1B3A48"/>
+    <polygon points="0,700 220,560 560,700" fill="#163240"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" opacity="0.9">
+    <rect x="130" y="210" width="300" height="190" rx="10"/>
+    <path d="M90 420 H470 L440 450 H120 Z"/>
+  </g>
+  <!-- chip -->
+  <g transform="translate(280 305)">
+    <rect x="-46" y="-46" width="92" height="92" rx="8" fill="#0B1D26" stroke="#FBD784" stroke-width="5"/>
+    <g stroke="#FBD784" stroke-width="4">
+      <path d="M-30 -46 V-62 M-10 -46 V-62 M10 -46 V-62 M30 -46 V-62"/>
+      <path d="M-30 46 V62 M-10 46 V62 M10 46 V62 M30 46 V62"/>
+      <path d="M-46 -30 H-62 M-46 -10 H-62 M-46 10 H-62 M-46 30 H-62"/>
+      <path d="M46 -30 H62 M46 -10 H62 M46 10 H62 M46 30 H62"/>
+    </g>
+    <path d="M-20 0 L-5 16 L22 -16" fill="none" stroke="#FBD784" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

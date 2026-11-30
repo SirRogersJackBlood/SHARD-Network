@@ -16,7 +16,7 @@ unspent") without revealing it. Nodes only verify proofs, so they never see the 
 - **Candidate:** a STARK-family proof system. STARKs rely only on hash functions, which makes
   them the post-quantum candidate.
 - **Cost:** STARK proofs are larger than pairing-based SNARK proofs (tens to hundreds of
-  kilobytes) and verification is heavier. Proof size matters if proofs are posted to a host chain.
+  kilobytes) and verification is heavier. Proof size matters because proofs are stored on the SHARD chain.
 - **Choice is open until Phase 1** ({doc}`open-decisions`).
 
 ## Threshold keys (no single holder)

@@ -13,7 +13,7 @@ Every claim links to its source.
 | About $4.7M in bridged assets drained through the Axelar–Secret bridge route ([crypto.news](https://crypto.news/axelar-shuts-down-secret-network-bridge-routes-after-4-7m-exploit/)); the team then cited ageing chain code and AI-assisted exploit discovery as reasons to migrate ([crypto.news](https://crypto.news/secret-network-may-leave-cosmos-for-arbitrum-after-bridge-exploit/), [Cointelegraph](https://cointelegraph.com/news/secret-network-cites-ai-exploit-risks-in-proposed-arbitrum-move)). | Secret, mid-2026 | Few bridges, each audited and rate-limited. Assume AI-assisted attackers in the threat model. |
 | SCRT Labs said it would end support for the L1 on 1 September 2026 ([CryptoSlate](https://cryptoslate.com/layer-1-network-dilutes-supply-by-75-overnight-to-fund-survival-after-main-developer-quits/), [Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). A CometBFT chain keeps producing blocks only while validators holding more than two-thirds of voting power stay online ([CometBFT docs](https://docs.cosmos.network/cometbft/latest/docs/README)). | Secret | Open source from day one, with no single team as a hard dependency. |
 | A one-time mint of about 1.079B SCRT, roughly 75% dilution, to fund continued operation ([RootData](https://www.rootdata.com/news/733391), [CryptoSlate](https://cryptoslate.com/layer-1-network-dilutes-supply-by-75-overnight-to-fund-survival-after-main-developer-quits/)). | Secret, Aug 2026 | Fund node operators without emergency inflation. Size the treasury before launch. |
-| Zerion wound down its L2, saying a standalone chain was the wrong path to its goals; block production stopped on 31 July 2026 ([The Block](https://www.theblock.co/post/402296/zero-network-wind-down), [CryptoPotato](https://cryptopotato.com/ethereum-layer-2-zero-network-pulls-the-plug-after-just-1-5-years/)). | Zero (Zerion L2), May–July 2026 | Default to a coprocessor or a layer on an existing chain. A standalone L1 needs a case of its own. |
+| Zerion wound down its L2, saying a standalone chain was the wrong path to its goals; block production stopped on 31 July 2026 ([The Block](https://www.theblock.co/post/402296/zero-network-wind-down), [CryptoPotato](https://cryptopotato.com/ethereum-layer-2-zero-network-pulls-the-plug-after-just-1-5-years/)). | Zero (Zerion L2), May–July 2026 | A chain costs money every day. SHARD runs its own L1 only with low-cost laptop validators, reused consensus code and a treasury sized before launch ({doc}`open-decisions`). |
 
 ## What SHARD does differently
 
@@ -24,7 +24,7 @@ out:
 - **Secrets** are split t-of-n across independent machines ({doc}`privacy-layer`).
 - **Hardware** only admits machines; it is never trusted to hide data ({doc}`node-hardware`).
 - **Code** is open, small and reproducibly built ({doc}`contributing`).
-- **Deployment** starts as a coprocessor that existing chains call, not a new L1
+- **Running costs** stay low: SHARD is its own L1, but validated by laptops, not servers
   ({doc}`open-decisions`).
 
 ## Sources

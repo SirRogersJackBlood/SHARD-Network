@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
   <title id="t">SHARD architecture layers</title>
-  <desc id="d">Six stacked layers. From bottom: hardware attestation, node OS image, transport, committees and coordination, privacy layer with data availability beside it, and the application interface that host chains call.</desc>
+  <desc id="d">Six stacked layers. From bottom: hardware attestation, node OS image, transport, committees and coordination, privacy layer with data availability beside it, and the application layer on the SHARD chain.</desc>
   <defs>
     <style>
       .box { stroke: #334155; stroke-width: 1.2; rx: 8; }
@@ -13,7 +13,7 @@
   <!-- 6: application interface -->
   <rect class="box" x="20" y="20" width="680" height="58" fill="#e0e7ff"/>
   <text class="name" x="36" y="45">6 · Application interface</text>
-  <text class="sub" x="36" y="66">Coprocessor API that host chains call · private contracts · user SDK</text>
+  <text class="sub" x="36" y="66">SHARD L1 chain · private contracts · user SDK · one light-client bridge</text>
 
   <!-- 5: privacy + DA -->
   <rect class="box" x="20" y="92" width="470" height="70" fill="#dcfce7"/>

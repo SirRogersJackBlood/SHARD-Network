@@ -35,9 +35,9 @@ independent operators to resist eclipse attacks.
 ## 4 · Committees and coordination
 
 A public randomness beacon picks committees from attested, staked nodes each epoch. Committees
-are sized for laptop churn, with a standby committee ready to take over. If SHARD needs its own
-ordering, it uses a BFT protocol with rotating committees; as a coprocessor it may rely on the
-host chain for ordering instead ({doc}`open-decisions`).
+are sized for laptop churn, with a standby committee ready to take over. SHARD is its own L1
+chain ({doc}`open-decisions`): a BFT consensus (CometBFT-style) orders transactions, and only
+TPM-attested, staked nodes may validate.
 
 ## 5 · Privacy layer
 
@@ -52,9 +52,10 @@ is **not** a secrecy mechanism, because parity shares leak data.
 
 ## 6 · Application interface
 
-Host chains and applications call SHARD as a privacy coprocessor: submit an encrypted job,
-receive a result plus a proof or threshold signature they can verify on their own chain. The
-execution model (EVM-compatible, CosmWasm-style or custom) is an open decision.
+Applications run on the SHARD chain itself: users submit encrypted transactions and receive
+results with a proof or threshold signature. Other chains reach SHARD through one rate-limited
+light-client bridge. The execution model (EVM-compatible, CosmWasm-style or custom) is an open
+decision.
 
 ## Decision status
 

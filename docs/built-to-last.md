@@ -29,8 +29,8 @@ cryptography do the rest.
 **What happened:** about $4.7M was taken through a bridge route into Secret Network ([crypto.news](https://crypto.news/axelar-shuts-down-secret-network-bridge-routes-after-4-7m-exploit/)).
 
 **SHARD's answer:** as few bridges as possible, each audited and rate-limited, so a single
-bug cannot drain everything at once. Because SHARD works alongside existing chains, most users
-never need to bridge at all.
+bug cannot drain everything at once. SHARD plans a single light-client bridge, which checks the
+other chain's consensus itself instead of trusting a small group of signers.
 
 ### 4. The team that runs it leaves
 
@@ -53,9 +53,10 @@ minted about 75% more SCRT in one go to keep operating ([RootData](https://www.r
 
 **SHARD's answer:**
 
-- **No chain of its own at first.** Running a whole blockchain is the expensive part. SHARD
-  starts as a privacy engine that existing chains call, so it does not pay for block
-  production, a block explorer, bridges and exchange listings of its own.
+- **A chain that is cheap to run.** SHARD does run its own chain, the expensive choice that ended
+  Zero. It keeps the cost down by having laptops and desktops validate instead of data-centre
+  servers, by reusing reviewed consensus code instead of writing its own, and by using standard
+  open-source tooling for explorers and wallets.
 - **Costs are known before launch.** Operators run laptops, not servers. The treasury that pays
   them is sized before launch, and the funding model is decided before any token exists.
 - **No emergency mints.** Any token supply rule is set before launch and does not change in a

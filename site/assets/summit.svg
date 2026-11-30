@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 700" role="img" aria-labelledby="t d">
+  <title id="t">A faceted summit with a flag</title>
+  <desc id="d">A low-poly mountain with a flag on top and a winding path, standing for a project built to last.</desc>
+  <rect width="560" height="700" fill="#122B37"/>
+  <g stroke="rgba(255,255,255,0.10)">
+    <polygon points="280,170 200,300 290,280" fill="#E9F1F4"/>
+    <polygon points="280,170 290,280 370,300" fill="#C3D5DC"/>
+    <polygon points="200,300 90,470 290,280" fill="#7FA2B0"/>
+    <polygon points="290,280 90,470 300,460" fill="#5E8595"/>
+    <polygon points="290,280 300,460 370,300" fill="#9FBCC7"/>
+    <polygon points="370,300 300,460 480,470" fill="#58808F"/>
+    <polygon points="90,470 0,700 300,460" fill="#33586A"/>
+    <polygon points="300,460 0,700 560,700" fill="#2A4A59"/>
+    <polygon points="300,460 560,700 480,470" fill="#30536A"/>
+    <polygon points="480,470 560,700 560,560" fill="#274656"/>
+  </g>
+  <path d="M300 690 C 220 640, 360 600, 280 560 S 330 470, 300 430" fill="none" stroke="#FBD784" stroke-width="4" stroke-dasharray="10 10" opacity="0.8"/>
+  <g stroke="#FBD784" stroke-width="5" stroke-linecap="round">
+    <path d="M280 170 V96"/>
+  </g>
+  <polygon points="282,98 336,112 282,128" fill="#FBD784"/>
+</svg>

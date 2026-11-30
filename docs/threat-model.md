@@ -20,7 +20,7 @@ users private anyway, because no single machine ever holds a usable key.
   The threshold is the security bound; the design aims to make reaching it expensive, not
   impossible.
 - Compromise of a **user's own device** or wallet.
-- Bugs in **host chains** that call SHARD as a coprocessor.
+- Bugs in **other chains** connected to SHARD through the bridge.
 
 ## Design principles
 

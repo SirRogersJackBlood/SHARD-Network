@@ -42,9 +42,13 @@ everyone was at risk, and the network had to restrict who could run a server. Se
 
 ## What SHARD is for
 
-SHARD is designed as a **privacy engine that existing blockchains call**, rather than yet
-another chain. An app on an existing chain sends SHARD an encrypted job; SHARD returns a result
-plus proof that it was computed correctly. Users keep the chain and wallet they already use.
+SHARD is its **own blockchain built for privacy**. Apps run on it, users send it encrypted
+transactions, and anyone can check the results were computed correctly without seeing the data.
+Other blockchains can reach it through a single, carefully limited bridge.
+
+Running a whole blockchain costs money every day, which is what ended other projects. SHARD
+keeps that cost down by having ordinary laptops and desktops run it instead of data-centre
+servers; see {doc}`built-to-last`.
 
 ## What happens next
 

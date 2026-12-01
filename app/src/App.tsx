@@ -6,6 +6,7 @@ import { connectWallet, hasWallet, onAccountsChanged } from "./lib/wallet.ts";
 import { shortAddress } from "./lib/format.ts";
 import { RewardsChart } from "./components/RewardsChart.tsx";
 import { ActionsPanel, AttestationPanel, EventsPanel, RelayPanel, StakePanel, StatusPanel } from "./components/Panels.tsx";
+import { JamPage } from "./jam/JamPage.tsx";
 
 type Config = { api: string | null; chainName: string };
 const isDemo = () => new URLSearchParams(location.search).has("demo");
@@ -15,6 +16,16 @@ export function App() {
   const [demo, setDemo] = useState(isDemo());
   const [address, setAddress] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
+  const [route, setRoute] = useState(location.hash === "#/jam" ? "jam" : "operator");
+  useEffect(() => {
+    document.title = route === "jam" ? "Jam · private transfers · SHARD" : "Operator console · SHARD";
+  }, [route]);
+  useEffect(() => {
+    const on = () => setRoute(location.hash === "#/jam" ? "jam" : "operator");
+    window.addEventListener("hashchange", on);
+    on();
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
 
   useEffect(() => {
     fetch("config.json", { cache: "no-store" })
@@ -55,11 +66,14 @@ export function App() {
     <>
       <header className="bar">
         <a className="brand" href="../index.html"><img src="../assets/logo.svg" alt="" width="40" height="26" />SHARD</a>
-        <span className="bar-title">Operator console</span>
+        <nav className="tabs" aria-label="Sections">
+          <a href="#/" className={route === "operator" ? "on" : ""} aria-current={route === "operator" ? "page" : undefined}>Operator</a>
+          <a href="#/jam" className={route === "jam" ? "on" : ""} aria-current={route === "jam" ? "page" : undefined}>Jam</a>
+        </nav>
         <nav className="bar-nav">
           <a href="../validators.html">Validators</a>
           <a href="../docs/operator-api.html">API</a>
-          {demo ? <span className="wallet-chip demo-chip">Demo operator</span> : viewing ? (
+          {route === "jam" ? (demo ? <span className="wallet-chip demo-chip">Demo data</span> : null) : demo ? <span className="wallet-chip demo-chip">Demo operator</span> : viewing ? (
             <span className="wallet-chip" title={viewing}>Viewing {shortAddress(viewing)}</span>
           ) : address ? (
             <span className="wallet-chip" title={address}>{shortAddress(address)}</span>
@@ -70,10 +84,18 @@ export function App() {
       </header>
 
       <main className="wrap">
-        {demo && <p className="banner banner-demo" role="status">Demo data. This is not a real node, and SHRD amounts are illustrative only.</p>}
+        {demo && <p className="banner banner-demo" role="status">Demo data. {route === "jam" ? "These are not real notes or transfers" : "This is not a real node"}, and SHRD amounts are illustrative only.</p>}
         {walletError && <p className="banner banner-warn" role="alert">{walletError}</p>}
 
-        {!config ? <p className="muted">Loading…</p> : !api ? (
+        {!config ? <p className="muted">Loading…</p> : route === "jam" ? (
+          <>
+            {!demo && !config.api && (
+              <p className="banner" role="status">The testnet hasn't started, so there is no live pool yet.{" "}
+                <button className="link" onClick={startDemo}>Explore with demo data</button></p>
+            )}
+            <JamPage api={config.api} demo={demo} />
+          </>
+        ) : !api ? (
           <NotStarted onDemo={startDemo} />
         ) : !operator ? (
           <section className="hero-card">

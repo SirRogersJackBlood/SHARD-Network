@@ -11,6 +11,7 @@ off the security path.
 
 | Job | Primitive | Standard | Security path | Review status | Source |
 |---|---|---|---|---|---|
+| Note encryption (Jam) | ML-KEM-768 + X25519 combined with SHAKE256, then AES-256-GCM | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), [FIPS 197](https://csrc.nist.gov/pubs/fips/197/final) and [SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final) | Yes | Standard parts; the combiner needs review ({doc}`private-transfers`) | New |
 | Node and user signatures | SLH-DSA-SHAKE-128s | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | Yes | Standard, post-quantum | Reuse E46 profile |
 | Signatures where size matters | ML-DSA-44 (to evaluate) | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | Yes | Standard, post-quantum | New |
 | Key derivation | KMAC256, label `SHRD-key v1` | [SP 800-185](https://csrc.nist.gov/pubs/sp/800/185/final) | Yes | Standard | Reuse E46 rule, new label |

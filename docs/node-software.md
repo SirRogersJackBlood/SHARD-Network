@@ -5,6 +5,7 @@ The SHARD node software has two programs, both in `node/` in the repository:
 | Program | Who runs it | What it does |
 |---|---|---|
 | `shard-node` | Every operator | Enrolls the machine's TPM once, then answers one TPM challenge per epoch |
+| `shard-jam` | Anyone trying Jam on a devnet | Command-line private-transfer wallet ({doc}`private-transfers`) |
 | `shard-verifier` | Whoever runs a test network | Checks enrollments and epoch quotes, tracks uptime and the Relay tier, and serves the {doc}`operator API <operator-api>` and the validator-pool list |
 
 :::{important}

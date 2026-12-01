@@ -33,6 +33,7 @@ import (
 	"shard/node/internal/identity"
 	"shard/node/internal/protocol"
 	"shard/node/internal/verifier"
+	"shard/node/jam"
 )
 
 // Config sets the devnet's parameters. Values mirror docs/node-incentives.md, scaled down so
@@ -62,6 +63,7 @@ type Server struct {
 	secret   []byte
 	sessions map[string]*session
 	log      *log.Logger
+	jam      *jam.Pool
 }
 
 type session struct {
@@ -88,8 +90,13 @@ func New(cfg Config, v *verifier.Verifier, logger *log.Logger) (*Server, error) 
 	if err != nil || len(secret) != 32 {
 		return nil, errors.New("devnet: bad secret in state file")
 	}
-	return &Server{cfg: cfg, v: v, st: st, secret: secret, sessions: map[string]*session{}, log: logger}, nil
+	// The Jam pool lives in memory: a restarted devnet starts with an empty pool.
+	return &Server{cfg: cfg, v: v, st: st, secret: secret, sessions: map[string]*session{}, log: logger,
+		jam: jam.NewPool(jam.DefaultConfig)}, nil
 }
+
+// StartJam settles the Jam pool at every epoch boundary until the process exits.
+func (s *Server) StartJam() { go s.jamLoop() }
 
 // ---- epochs -------------------------------------------------------------------------------
 
@@ -133,6 +140,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/nodes/{id}/rewards", s.rewards)
 	mux.HandleFunc("GET /v1/nodes/{id}/events", s.events)
 	mux.HandleFunc("GET /v1/pool", s.pool)
+	s.jamRoutes(mux)
 	return withCORS(mux)
 }
 

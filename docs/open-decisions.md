@@ -16,6 +16,7 @@ the **Decided** section below.
 | **Bridges** | None at launch; one audited canonical bridge; light-client bridge | One bridge with rate limits, since Secret's $4.7M loss came through a bridge ([crypto.news](https://crypto.news/axelar-shuts-down-secret-network-bridge-routes-after-4-7m-exploit/)). |
 | **Relationship to E46 / Tessera** | Separate projects; shared libraries; E46 as a settlement chain | Shared libraries only until E46 passes review. |
 | **Governance** | On-chain votes; a foundation; a mix | Decide before launch, not after a crisis. |
+| **Private transfers name** | Keep "Jam"; rename | Rename before public launch: "Jam" is also a Bitcoin JoinMarket wallet ([joinmarket-webui/jam](https://github.com/joinmarket-webui/jam)). |
 | **Name** | Keep SHARD / SHRD; pick another | Keep, subject to a trademark and collision check against existing projects before any public launch. |
 | **Discrete TPMs** | Equal to firmware TPMs; extra stake; not allowed | Extra stake, because of bus-interposer attacks ({doc}`known-limits`). |
 | **ECDAA at launch** | At launch; after launch; never | After launch, once vendor support is measured ({doc}`identity-keys`). |

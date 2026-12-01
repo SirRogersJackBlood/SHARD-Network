@@ -65,6 +65,14 @@ ML-DSA / ML-KEM / SLH-DSA
 : NIST post-quantum standards for lattice signatures (FIPS 204), lattice key encapsulation
   (FIPS 203) and stateless hash-based signatures (FIPS 205).
 
+Note (Jam)
+: A private coin in the shielded pool: a value, an owner tag and randomness. Only its
+  commitment is public.
+
+Nullifier
+: A value published when a note is spent. Only the note's owner can compute it, and it cannot
+  be linked to the note it spends.
+
 PCR (Platform Configuration Register)
 : A TPM register that can only be extended (new = hash(old ‖ measurement)), so its value records
   the sequence of everything measured during boot.
@@ -99,6 +107,9 @@ Self-bond
 : The minimum stake every TPM identity must lock itself before it can join. It is the price of
   an identity and the first thing slashed for misbehaviour.
 
+Shielded pool
+: The shared set of encrypted notes behind Jam. A spend hides among every note in it.
+
 Shamir secret sharing
 : Splitting a secret into *n* shares as points on a random polynomial of degree *t − 1*; any *t*
   shares recover it and fewer reveal nothing.
@@ -130,6 +141,10 @@ TPM (Trusted Platform Module)
 UKI (Unified Kernel Image)
 : A single signed EFI binary containing the kernel, initrd and command line, so the whole boot
   payload is measured and verified as one unit.
+
+Viewing key
+: A read-only key that finds and decrypts the notes sent to an address, without being able to
+  spend them. Owners can give it to an auditor.
 
 vTPM
 : A virtual TPM provided by a hypervisor or cloud. SHARD rejects it because its EK does not chain

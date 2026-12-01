@@ -78,6 +78,7 @@ token
 operator-api
 privacy-layer
 zk-layer
+private-transfers
 data-availability
 crypto-register
 known-limits

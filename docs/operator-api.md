@@ -19,6 +19,8 @@ precision is lost. Times are ISO 8601 UTC. Node IDs are the first 16 hex charact
 | `GET /v1/nodes/{id}/stake` | Self-bond, delegation, genesis bond lock, unbonding entries |
 | `GET /v1/nodes/{id}/rewards?epochs=N` | Per-epoch availability and work rewards, newest last |
 | `GET /v1/nodes/{id}/events?limit=N` | Quotes missed, tier changes, challenges failed, slashing |
+| `GET /v1/jam/stats` | Jam pool figures: notes, spent markers, queue, recent settlements ({doc}`private-transfers`) |
+| `GET /v1/jam/feed?from=N`, `GET /v1/jam/nullifiers?from=N` | The full public note feed and nullifier list, for wallets to scan locally |
 
 ## Shapes
 

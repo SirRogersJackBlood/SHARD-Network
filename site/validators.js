@@ -91,7 +91,9 @@
     draw();
   };
 
-  fetch("data/validators.json", { cache: "no-store" })
+  // ?api=http://127.0.0.1:8080 reads the pool from a verifier (for example a local devnet).
+  const api = new URLSearchParams(location.search).get("api");
+  fetch(api ? `${api.replace(/\/+$/, "")}/v1/pool` : "data/validators.json", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(render)
     .catch(() => render({ status: "not-started", nodes: [] }));

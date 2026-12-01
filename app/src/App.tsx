@@ -20,12 +20,19 @@ export function App() {
     fetch("config.json", { cache: "no-store" })
       .then((r) => r.json() as Promise<Config>)
       .catch(() => ({ api: null, chainName: "SHARD testnet" }))
-      .then(setConfig);
+      .then((c) => {
+        // ?api=http://127.0.0.1:8080 points the console at any verifier, such as a local devnet.
+        const override = new URLSearchParams(location.search).get("api");
+        setConfig(override ? { ...c, api: override } : c);
+      });
     return onAccountsChanged(setAddress);
   }, []);
 
   const api: Api | null = useMemo(() => (demo ? mockApi : config?.api ? httpApi(config.api) : null), [demo, config]);
-  const operator = demo ? DEMO_OPERATOR : address;
+  // ?operator=0x... shows any operator's nodes read-only (the data is public); handy on a devnet.
+  const viewOnly = new URLSearchParams(location.search).get("operator");
+  const viewing = viewOnly && /^0x[0-9a-fA-F]{40}$/.test(viewOnly) ? viewOnly : null;
+  const operator = demo ? DEMO_OPERATOR : viewing ?? address;
 
   const startDemo = () => {
     const u = new URL(location.href);
@@ -52,7 +59,9 @@ export function App() {
         <nav className="bar-nav">
           <a href="../validators.html">Validators</a>
           <a href="../docs/operator-api.html">API</a>
-          {demo ? <span className="wallet-chip demo-chip">Demo operator</span> : address ? (
+          {demo ? <span className="wallet-chip demo-chip">Demo operator</span> : viewing ? (
+            <span className="wallet-chip" title={viewing}>Viewing {shortAddress(viewing)}</span>
+          ) : address ? (
             <span className="wallet-chip" title={address}>{shortAddress(address)}</span>
           ) : (
             <button className="btn-gold" onClick={connect} title={hasWallet() ? undefined : "No browser wallet detected"}>Connect wallet</button>

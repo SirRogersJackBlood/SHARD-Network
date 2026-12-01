@@ -8,11 +8,12 @@ produced and published.
 | Part | Status |
 |---|---|
 | Specification (this site) | **Done (draft).** Reproducible build, acceptance checks |
-| Hardware check: TPM enrollment, EK chain, identity binding | **Prototype works.** Tested on one Intel PTT laptop; `prototype/tpm-enroll/` |
+| Hardware check: TPM enrollment, EK chain, identity binding | **Prototype works.** Tested on one Intel PTT laptop; `node/` |
 | Vendor root list (AMD, Infineon, Intel, Nuvoton, STMicro) | **Imported** from Microsoft's signed bundle; needs review and trimming |
 | Release pipeline and installers | **Built and tested locally.** Not yet published |
 | Public website: mountain landing page plus hosted developer docs | **Built.** Publishes to GitHub Pages on every push to `main` once Pages is enabled |
-| Node OS image (signed boot image, sealing, epoch quotes) | Not started |
+| Node software: `shard-node` (enroll, epoch quotes) and a devnet `shard-verifier` | **Built** (`node/`); devnet only, see {doc}`node-software` |
+| Node OS image (signed boot image, sealing to PCR policy) | Not started |
 | Threshold keys: key generation, signing, resharing | Not started. Post-quantum verifiable sharing still to choose |
 | RedTail-X erasure coding for data availability | Exists as separate project code; not integrated |
 | Zero-knowledge proofs (owned state) | Not started. Proof system not chosen |

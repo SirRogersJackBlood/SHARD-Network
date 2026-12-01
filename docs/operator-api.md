@@ -49,7 +49,7 @@ Stake {
 
 RewardEpoch { epoch: number, availability: Amount, work: Amount, commission_kept: Amount }
 
-Event { epoch: number, at: Time, kind: "missed-quote" | "tier-up" | "tier-down"
+Event { epoch: number, at: Time, kind: "enrolled" | "missed-quote" | "tier-up" | "tier-down"
                                     | "challenge-failed" | "slashed" | "bonded" | "unbonded",
         detail: string, amount?: Amount }
 ```

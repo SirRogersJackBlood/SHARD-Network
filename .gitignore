@@ -4,8 +4,8 @@ __pycache__/
 *.pyc
 
 # prototype build outputs and reports
-prototype/**/*.exe
-prototype/**/*report*.json
+node/**/*.exe
+node/**/*report*.json
 dist/
 _site/
 app/node_modules/

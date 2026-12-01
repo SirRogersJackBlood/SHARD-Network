@@ -67,7 +67,9 @@ export function AttestationPanel({ node }: { node: Node }) {
       <ul className="checks">
         {row(a.ek_chain_verified, "Chip certificate chains to the maker's root", "Chip certificate not verified")}
         {row(!a.roca_weak, "Chip key is not a known-weak (ROCA) key", "Chip key is a known-weak ROCA key")}
-        {row(a.image_match, "Running a published SHARD image", "Image does not match a published release")}
+        {a.image_match === null ? (
+          <li className="check-warn"><span aria-hidden="true">–</span>Image policy not checked on this network (devnet)</li>
+        ) : row(a.image_match, "Running a published SHARD image", "Image does not match a published release")}
         {a.tpm_fail_warning && (
           <li className="check-warn"><span aria-hidden="true">!</span>Firmware has the TPM-FAIL timing flaw. Safe here because the
             node uses an RSA attestation key; a firmware update is still recommended.</li>
@@ -103,7 +105,7 @@ export function StakePanel({ stake, network }: { stake: Stake; network: Network 
 }
 
 const EVENT_LABEL: Record<NodeEvent["kind"], string> = {
-  "missed-quote": "Missed quote", "tier-up": "Became a Relay", "tier-down": "Dropped to Node",
+  enrolled: "Enrolled", "missed-quote": "Missed quote", "tier-up": "Became a Relay", "tier-down": "Dropped to Node",
   "challenge-failed": "Challenge failed", slashed: "Slashed", bonded: "Bonded", unbonded: "Unbonding",
 };
 

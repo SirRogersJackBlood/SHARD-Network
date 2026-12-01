@@ -1,0 +1,26 @@
+[Unit]
+Description=SHARD node: answers one TPM challenge per epoch
+Documentation=https://sirrogersjackblood.github.io/SHARD-Network/docs/node-software.html
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/shard-node run -state /var/lib/shard-node/state.json
+Restart=on-failure
+RestartSec=10
+# The TPM resource manager (/dev/tpmrm0) and the state directory are all it needs.
+User=shard-node
+Group=tss
+SupplementaryGroups=tss
+StateDirectory=shard-node
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DeviceAllow=/dev/tpmrm0 rw
+DevicePolicy=closed
+
+[Install]
+WantedBy=multi-user.target

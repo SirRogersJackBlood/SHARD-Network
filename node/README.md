@@ -1,4 +1,15 @@
-# shard-enroll: TPM enrollment prototype (Phase 1)
+# SHARD node software
+
+| Program | Purpose |
+|---|---|
+| `cmd/shard-enroll` | One-off hardware test for volunteers (below) |
+| `cmd/shard-node` | The node: `enroll` once, then `run` answers one TPM challenge per epoch; `status`, `remove` |
+| `cmd/shard-verifier` | Local devnet verifier: enrollment, epoch challenges, uptime and Relay tier, operator API |
+
+How to run a node and a devnet: see *Run a node* on the docs site (`docs/node-software.md`).
+Install scripts are in `scripts/`.
+
+## shard-enroll: TPM enrollment check
 
 Runs the SHARD node enrollment flow from `docs/node-hardware.md` against this machine's real
 TPM 2.0, with the node and the verifier in one process, and writes a shareable JSON report.

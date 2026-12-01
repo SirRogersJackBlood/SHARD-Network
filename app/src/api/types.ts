@@ -34,7 +34,7 @@ export interface Node {
     ek_chain_verified: boolean;
     roca_weak: boolean;
     tpm_fail_warning: boolean;
-    image_match: boolean;
+    image_match: boolean | null; // null: no image policy on this network (devnet)
     last_quote_epoch: number;
     last_quote_at: Time;
   };
@@ -60,7 +60,7 @@ export interface RewardEpoch {
 }
 
 export type EventKind =
-  | "missed-quote" | "tier-up" | "tier-down" | "challenge-failed" | "slashed" | "bonded" | "unbonded";
+  | "enrolled" | "missed-quote" | "tier-up" | "tier-down" | "challenge-failed" | "slashed" | "bonded" | "unbonded";
 
 export interface NodeEvent {
   epoch: number;

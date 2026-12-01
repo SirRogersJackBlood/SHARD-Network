@@ -71,7 +71,7 @@ enrollment prototype run hit exactly this on an unpatched Intel PTT laptop. The 
 
 ## Prototype status
 
-The Phase 1 enrollment prototype lives in `prototype/tpm-enroll/`. On the first laptop tested
+The Phase 1 enrollment prototype lives in `node/`. On the first laptop tested
 (Intel PTT, Windows), every step passed when run as administrator: the EK certificate
 verified to Intel's EK root, credential activation, the identity-binding quote, proof of
 possession and the one-node-per-EK check. As a standard user, credential activation fails

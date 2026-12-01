@@ -71,6 +71,7 @@ architecture
 
 node-hardware
 node-os-attestation
+node-software
 identity-keys
 node-incentives
 token

@@ -1,4 +1,4 @@
-module shard/prototype/tpm-enroll
+module shard/node
 
 go 1.27.3
 

@@ -25,9 +25,9 @@ import (
 	"github.com/google/go-attestation/attest"
 	"github.com/google/go-tpm/legacy/tpm2"
 
-	"shard/prototype/tpm-enroll/internal/host"
-	"shard/prototype/tpm-enroll/internal/identity"
-	"shard/prototype/tpm-enroll/internal/verifier"
+	"shard/node/internal/host"
+	"shard/node/internal/identity"
+	"shard/node/internal/verifier"
 )
 
 // toolVersion is set at release time with -ldflags "-X main.toolVersion=...".

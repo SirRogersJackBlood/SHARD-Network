@@ -2,7 +2,7 @@
 
     python release/build_release.py --version 0.1.0 [--base-url URL] [--sign-key KEY]
 
-Run from prototype/tpm-enroll. Output goes to ../../dist/shard-enroll/<version>/:
+Run from node/. Output goes to ../dist/shard-enroll/<version>/:
 
     shard-enroll-<version>-windows-amd64.zip
     shard-enroll-<version>-linux-amd64.tar.gz
@@ -33,26 +33,34 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MODULE = HERE.parent
-REPO = MODULE.parent.parent
+REPO = MODULE.parent
 TARGETS = [("windows", "amd64"), ("linux", "amd64"), ("linux", "arm64")]
 EPOCH = 1795219200  # 2026-11-21T00:00:00Z, same as the docs build
 NAMESPACE = "shard-release"
 
 
-def go_build(goos: str, goarch: str, version: str, out: Path) -> None:
+COMMANDS = {"shard-enroll": "toolVersion", "shard-node": "version"}
+
+
+def go_build(goos: str, goarch: str, version: str, cmd: str, out: Path) -> None:
     env = dict(os.environ, GOOS=goos, GOARCH=goarch, CGO_ENABLED="0", GOFLAGS="-mod=readonly")
-    ldflags = f"-s -w -buildid= -X main.toolVersion={version}"
+    ldflags = f"-s -w -buildid= -X main.{COMMANDS[cmd]}={version}"
     subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-ldflags", ldflags,
-                    "-o", str(out), "./cmd/shard-enroll"], cwd=MODULE, env=env, check=True)
+                    "-o", str(out), f"./cmd/{cmd}"], cwd=MODULE, env=env, check=True)
 
 
-def payload(goos: str, binary: Path, version: str) -> list[tuple[str, bytes, int]]:
+def payload(goos: str, binaries: dict[str, Path], version: str) -> list[tuple[str, bytes, int]]:
     """(archive path, bytes, mode) for every file in a release archive, sorted."""
-    exe = "shard-enroll.exe" if goos == "windows" else "shard-enroll"
-    files = [(exe, binary.read_bytes(), 0o755),
-             ("allowlist.json", (MODULE / "allowlist.json").read_bytes(), 0o644),
-             ("README.txt", (HERE / "README.txt.in").read_text(encoding="utf-8")
-              .replace("@VERSION@", version).encode(), 0o644)]
+    ext = ".exe" if goos == "windows" else ""
+    files = [(f"{cmd}{ext}", path.read_bytes(), 0o755) for cmd, path in binaries.items()]
+    # Windows archives get the PowerShell installer; Linux archives the shell installer and unit.
+    for p in sorted((MODULE / "scripts").iterdir()):
+        wanted = p.suffix == ".ps1" if goos == "windows" else p.suffix in (".sh", ".service")
+        if p.is_file() and wanted:
+            files.append(("scripts/" + p.name, p.read_bytes(), 0o644 if p.suffix == ".service" else 0o755))
+    files.append(("allowlist.json", (MODULE / "allowlist.json").read_bytes(), 0o644))
+    files.append(("README.txt", (HERE / "README.txt.in").read_text(encoding="utf-8")
+                  .replace("@VERSION@", version).encode(), 0o644))
     for p in sorted((MODULE / "roots").rglob("*")):
         if p.is_file():
             files.append(("roots/" + p.relative_to(MODULE / "roots").as_posix(), p.read_bytes(), 0o644))
@@ -103,10 +111,12 @@ def build(version: str, base_url: str, sign_key: str | None, out: Path) -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         for goos, goarch in TARGETS:
-            binary = Path(tmp) / f"shard-enroll-{goos}-{goarch}"
-            go_build(goos, goarch, version, binary)
+            binaries = {}
+            for cmd in COMMANDS:
+                binaries[cmd] = Path(tmp) / f"{cmd}-{goos}-{goarch}"
+                go_build(goos, goarch, version, cmd, binaries[cmd])
             top = f"shard-enroll-{version}-{goos}-{goarch}"
-            files = payload(goos, binary, version)
+            files = payload(goos, binaries, version)
             if goos == "windows":
                 write_zip(out / f"{top}.zip", files, top)
             else:

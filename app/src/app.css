@@ -96,7 +96,7 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .ev-when { color: var(--muted); font-size: 14px; }
 .ev-slashed .ev-kind, .ev-challenge-failed .ev-kind { color: var(--bad); }
 .ev-missed-quote .ev-kind { color: var(--warn); }
-.ev-tier-up .ev-kind, .ev-bonded .ev-kind { color: var(--ok); }
+.ev-tier-up .ev-kind, .ev-bonded .ev-kind, .ev-enrolled .ev-kind { color: var(--ok); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .actions button { background: var(--bg-3); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 8px 14px; }
 .foot-note { text-align: center; color: var(--muted); font-size: 13px; padding: 24px; border-top: 1px solid var(--line); }

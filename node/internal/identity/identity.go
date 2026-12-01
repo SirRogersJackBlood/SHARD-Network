@@ -11,7 +11,7 @@ import (
 
 	"github.com/cloudflare/circl/sign/slhdsa"
 
-	"shard/prototype/tpm-enroll/internal/kmac"
+	"shard/node/internal/kmac"
 )
 
 const (
@@ -62,6 +62,15 @@ func Derive(seed []byte, account string, index uint64) (slhdsa.PublicKey, slhdsa
 // PublicBytes returns the 32-byte encoding of an identity public key (PK.seed ‖ PK.root).
 func PublicBytes(pub slhdsa.PublicKey) ([]byte, error) {
 	return pub.MarshalBinary()
+}
+
+// ParsePublic decodes a 32-byte SLH-DSA-SHAKE-128s public key.
+func ParsePublic(b []byte) (slhdsa.PublicKey, error) {
+	pub := slhdsa.PublicKey{ID: Scheme}
+	if len(b) != 32 {
+		return pub, errors.New("identity: public key must be 32 bytes")
+	}
+	return pub, pub.UnmarshalBinary(b)
 }
 
 // BindingData returns SHAKE256("SHRD-bind v1" ‖ verifierNonce ‖ identityPK, 32 bytes).

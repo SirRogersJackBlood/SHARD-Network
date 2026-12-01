@@ -11,3 +11,4 @@ _site/
 app/node_modules/
 app/dist/
 app/*.tsbuildinfo
+tools/zkbench/results/

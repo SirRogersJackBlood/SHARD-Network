@@ -17,7 +17,7 @@ unspent") without revealing it. Nodes only verify proofs, so they never see the 
   them the post-quantum candidate.
 - **Cost:** STARK proofs are larger than pairing-based SNARK proofs (tens to hundreds of
   kilobytes) and verification is heavier. Proof size matters because proofs are stored on the SHARD chain.
-- **Choice is open until Phase 1** ({doc}`open-decisions`).
+- **Choice:** Stwo, chosen after benchmarking it against Plonky3; see {doc}`zk-layer`.
 
 ## Threshold keys (no single holder)
 

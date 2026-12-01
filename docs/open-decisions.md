@@ -9,6 +9,7 @@ the **Decided** section below.
 | **Deployment shape** | Decided: own L1 chain | See [Decided](#decided-shard-runs-its-own-l1-chain) below. |
 | **Consensus** | CometBFT-style BFT with a validator set limited to TPM-attested, staked nodes; or a custom BFT | CometBFT: reviewed, widely deployed code, and BFT with rotating committees suits laptop churn. |
 | **Execution** | Decided: EVM-compatible | See [Decided](#decided-the-shard-chain-is-evm-compatible) below. Secret itself proposed moving SCRT to Arbitrum, toward Ethereum tooling ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
+| **Proof system** | Decided: Stwo | Chosen on the laptop benchmark in {doc}`zk-layer`; revisit if the real spend circuit proves much faster in Plonky3. |
 | **Private contract model** | ZK circuits; threshold-FHE contracts; a mix | A mix: ZK for owned state, FHE for shared state ({doc}`privacy-layer`). |
 | **Token role** | Gas, staking and slashing collateral, operator rewards, governance | Decided: SHRD pays fees, backs stake and funds node rewards ({doc}`token`, {doc}`node-incentives`); use in governance still open. |
 | **Token supply** | Fixed; capped inflation; fee-funded | Decided: a hard maximum supply, part of every fee burned, issuance only to fill the reward gap under a cap that can only be lowered ({doc}`token`). Numbers open. No unplanned mints, unlike Secret's roughly 75% one-time dilution ([RootData](https://www.rootdata.com/news/733391)). |

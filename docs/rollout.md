@@ -16,7 +16,7 @@ produced and published.
 | Node OS image (signed boot image, sealing to PCR policy) | Not started |
 | Threshold keys: key generation, signing, resharing | Not started. Post-quantum verifiable sharing still to choose |
 | RedTail-X erasure coding for data availability | **Built** (`node/redtailx`, `shard-rtx`); tested against an independent reference; shard placement not built ({doc}`data-availability`) |
-| Zero-knowledge proofs (owned state) | Not started. Proof system not chosen |
+| Zero-knowledge proofs (owned state) | **Proof system chosen: Stwo**, after a laptop benchmark against Plonky3 (`tools/zkbench/`, {doc}`zk-layer`). Spend circuit not started |
 | Threshold FHE (shared state) | Not started. Not benchmarked on laptops |
 | Network transport (ML-KEM hybrid TLS, peer selection) | Not started |
 | Committees, randomness beacon, epochs | Not started |

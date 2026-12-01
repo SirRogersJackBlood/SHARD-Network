@@ -77,6 +77,7 @@ node-incentives
 token
 operator-api
 privacy-layer
+zk-layer
 data-availability
 crypto-register
 known-limits

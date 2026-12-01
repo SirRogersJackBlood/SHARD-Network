@@ -23,7 +23,7 @@ off the security path.
 | Compute on shared encrypted state | Threshold FHE (TFHE / CKKS family) | No threshold-FHE standard yet; parameters per the [HomomorphicEncryption.org security standard](https://homomorphicencryption.org/standard/) | Yes (once chosen) | To evaluate; speed is the risk | New |
 | Hardware attestation | TPM 2.0 quotes (ECC P-256 AK) | [TCG TPM 2.0 Library](https://trustedcomputinggroup.org/resources/documents/tpm-library-specification) | Yes (membership only) | Standard | New |
 | Anonymous attestation | TPM 2.0 ECDAA | [TCG TPM 2.0 Library](https://trustedcomputinggroup.org/resources/documents/tpm-library-specification) | Yes (membership only) | Standard; to evaluate | New |
-| Data availability | RedTail-X 4+2 erasure coding | Project code | No (availability only) | Project code, non-secret role | Reuse DarkRock / RedTail-X |
+| Data availability | RedTail-X 4+2 Cauchy Reed-Solomon over GF(2⁸) (`0x11D`), SHAKE256 chunk Merkle roots | Reed-Solomon (standard math); hashing per [FIPS 202](https://csrc.nist.gov/pubs/fips/202/final) | No (availability only) | Implemented and tested against an independent reference ({doc}`data-availability`) | Fresh SHARD implementation, `node/redtailx` |
 | Proof-of-work at most | Refracting Light v3 | None | **Not on the security path** | Unreviewed project primitive | E46 |
 | Wallet storage | QTL time-lock | None | **Not on the security path** | Unreviewed project primitive | E46 |
 

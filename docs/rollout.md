@@ -15,7 +15,7 @@ produced and published.
 | Node software: `shard-node` (enroll, epoch quotes) and a devnet `shard-verifier` | **Built** (`node/`); devnet only, see {doc}`node-software` |
 | Node OS image (signed boot image, sealing to PCR policy) | Not started |
 | Threshold keys: key generation, signing, resharing | Not started. Post-quantum verifiable sharing still to choose |
-| RedTail-X erasure coding for data availability | Exists as separate project code; not integrated |
+| RedTail-X erasure coding for data availability | **Built** (`node/redtailx`, `shard-rtx`); tested against an independent reference; shard placement not built ({doc}`data-availability`) |
 | Zero-knowledge proofs (owned state) | Not started. Proof system not chosen |
 | Threshold FHE (shared state) | Not started. Not benchmarked on laptops |
 | Network transport (ML-KEM hybrid TLS, peer selection) | Not started |

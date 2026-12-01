@@ -5,6 +5,7 @@
 | `cmd/shard-enroll` | One-off hardware test for volunteers (below) |
 | `cmd/shard-node` | The node: `enroll` once, then `run` answers one TPM challenge per epoch; `status`, `remove` |
 | `cmd/shard-verifier` | Local devnet verifier: enrollment, epoch challenges, uptime and Relay tier, operator API |
+| `cmd/shard-rtx` and `redtailx/` | RedTail-X 4+2 erasure coding with Merkle storage proofs (`docs/data-availability.md`) |
 
 How to run a node and a devnet: see *Run a node* on the docs site (`docs/node-software.md`).
 Install scripts are in `scripts/`.

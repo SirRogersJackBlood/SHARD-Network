@@ -47,7 +47,7 @@ zero-knowledge proofs; shared state is computed on under threshold FHE. See
 {doc}`privacy-layer`.
 
 **Data availability** runs beside it. Encrypted state and proofs are stored with RedTail-X 4+2
-erasure coding so data survives offline laptops. Erasure coding provides availability only; it
+erasure coding so data survives offline laptops ({doc}`data-availability`). Erasure coding provides availability only; it
 is **not** a secrecy mechanism, because parity shares leak data.
 
 ## 6 · Application interface

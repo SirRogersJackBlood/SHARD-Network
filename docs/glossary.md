@@ -31,6 +31,10 @@ Delegation
 : Holders assigning stake to a node operator they trust. In SHARD it is capped per node and
   shares in both rewards and slashing.
 
+Erasure coding
+: Adding redundant shards so data can be rebuilt after some shards are lost. RedTail-X turns 4
+  data shards into 6, and any 4 rebuild the data.
+
 EK (Endorsement Key)
 : A key unique to each TPM, with a certificate from the chip vendor. It identifies the chip and
   roots its hardware identity.
@@ -79,6 +83,10 @@ Proactive resharing
 Quote
 : A TPM statement, signed by an AK, of selected PCR values plus caller-supplied data such as a
   nonce.
+
+RedTail-X
+: SHARD's 4+2 erasure code for data availability, with Merkle commitments so corrupt shards are
+  detected and storage can be challenged ({doc}`data-availability`). It does not hide data.
 
 Relay
 : A node tier earned by proving high uptime over a rolling window. Relays carry more traffic

@@ -1,0 +1,22 @@
+[package]
+name = "shard-spend"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "SHARD private-transfer spend circuit (Stwo AIR over M31, Poseidon2 hash)"
+
+[dependencies]
+stwo = { version = "=2.3.0", features = ["parallel", "prover"] }
+stwo-constraint-framework = { version = "=2.3.0", features = ["parallel", "prover"] }
+num-traits = "0.2"
+itertools = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+
+[profile.test]
+opt-level = 3

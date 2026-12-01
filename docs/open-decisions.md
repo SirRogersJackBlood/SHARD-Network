@@ -9,14 +9,14 @@ the **Decided** section below.
 | **Deployment shape** | Decided: own L1 chain | See [Decided](#decided-shard-runs-its-own-l1-chain) below. |
 | **Consensus** | CometBFT-style BFT with a validator set limited to TPM-attested, staked nodes; or a custom BFT | CometBFT: reviewed, widely deployed code, and BFT with rotating committees suits laptop churn. |
 | **Execution** | Decided: EVM-compatible | See [Decided](#decided-the-shard-chain-is-evm-compatible) below. Secret itself proposed moving SCRT to Arbitrum, toward Ethereum tooling ([Secret forum](https://web.archive.org/web/20260820133746/https://forum.scrt.network/t/scrt-is-moving-to-arbitrum/8004)). |
-| **Proof system** | Decided: Stwo | Chosen on the laptop benchmark in {doc}`zk-layer`; revisit if the real spend circuit proves much faster in Plonky3. |
+| **Proof system** | Decided: Stwo | Chosen on the laptop benchmark in {doc}`zk-layer`; the real spend circuit proves a transfer in about half a second. Still open: Stwo 2.3.0 is not zero-knowledge, so a hiding mode must be added or adopted before transfers are private. |
 | **Private contract model** | ZK circuits; threshold-FHE contracts; a mix | A mix: ZK for owned state, FHE for shared state ({doc}`privacy-layer`). |
 | **Token role** | Gas, staking and slashing collateral, operator rewards, governance | Decided: SHRD pays fees, backs stake and funds node rewards ({doc}`token`, {doc}`node-incentives`); use in governance still open. |
 | **Token supply** | Fixed; capped inflation; fee-funded | Decided: a hard maximum supply, part of every fee burned, issuance only to fill the reward gap under a cap that can only be lowered ({doc}`token`). Numbers open. No unplanned mints, unlike Secret's roughly 75% one-time dilution ([RootData](https://www.rootdata.com/news/733391)). |
 | **Bridges** | None at launch; one audited canonical bridge; light-client bridge | One bridge with rate limits, since Secret's $4.7M loss came through a bridge ([crypto.news](https://crypto.news/axelar-shuts-down-secret-network-bridge-routes-after-4-7m-exploit/)). |
 | **Relationship to E46 / Tessera** | Separate projects; shared libraries; E46 as a settlement chain | Shared libraries only until E46 passes review. |
 | **Governance** | On-chain votes; a foundation; a mix | Decide before launch, not after a crisis. |
-| **Private transfers name** | Keep "Jam"; rename | Rename before public launch: "Jam" is also a Bitcoin JoinMarket wallet ([joinmarket-webui/jam](https://github.com/joinmarket-webui/jam)). |
+| **Private transfers name** | Decided: Blackfrost Reserve™ | Chosen on 1 December 2026, replacing the working name "Jam", which a Bitcoin JoinMarket wallet already uses ([joinmarket-webui/jam](https://github.com/joinmarket-webui/jam)). Before launch: a trademark search and filing, and wording that never suggests "Reserve" means the project holds funds or backs the token ({doc}`private-transfers`). |
 | **Name** | Keep SHARD / SHRD; pick another | Keep, subject to a trademark and collision check against existing projects before any public launch. |
 | **Discrete TPMs** | Equal to firmware TPMs; extra stake; not allowed | Extra stake, because of bus-interposer attacks ({doc}`known-limits`). |
 | **ECDAA at launch** | At launch; after launch; never | After launch, once vendor support is measured ({doc}`identity-keys`). |

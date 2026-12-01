@@ -15,7 +15,7 @@ Phase 2 modelling and a legal review are complete ({doc}`roadmap`).
 |---|---|
 | Name | **SHRD**, the token of the SHARD network |
 | Supply | **A hard maximum** written into genesis. Every token ever created, at genesis or by issuance, counts toward it |
-| Fees | **Split:** a fixed share of each fee is burned; the rest goes to the node reward pool |
+| Fees | **Split:** a fixed share of each fee is burned and the rest goes to the node reward pool, in the current draft; whether to burn a fixed share is under review |
 | Genesis | **Community-heavy, no sale.** Buckets below; percentages open |
 
 ## What SHRD is used for
@@ -71,6 +71,19 @@ described on {doc}`built-to-last`.
 - **Split.** A share φ of every fee is burned; 1 − φ goes to that epoch's reward pool. Burning
   offsets issuance, but a larger φ means issuance must fill more of the budget early on, so φ is
   set together with *B* and *C* from Phase 1 data.
+- **Under review: whether to burn a fixed share at all.** A
+  [supply-policy simulation](https://sirrogersjackblood.github.io/SHARD-Network/economics.html) shows that while issuance tops up node
+  rewards, a fixed burn lowers nothing: every SHRD burned is minted again, so its only effect is
+  to use up headroom faster. It compares three rules (the flat burn, no burn with the surplus
+  paid to stake, and the Glacier rule) under quiet, steady and booming demand. The model is
+  `site/economics-model.js`, tested with `node --test tools/economics/model.test.mjs`.
+- **Preferred: the Glacier rule.** Chosen as the direction on 1 December 2026, with its numbers
+  still open. One dial moves the reward budget toward a target share of SHRD locked in operator
+  bonds and Blackfrost Reserve caches. The other burns fees above the budget only when supply has
+  grown faster than its target. Surplus that is not burned builds the **Snowpack**, a savings
+  pot capped at one year of the starting budget, which pays rewards in lean months before any
+  new SHRD is minted. Named for how a glacier works: snow builds up in good seasons and melts in
+  dry ones.
 - **Pricing.** Whether the fee per gas unit is a simple minimum or adjusts with demand is open.
 
 ## Genesis allocation
@@ -136,7 +149,7 @@ value.
 | Issuance headroom *M − G* | 400,000,000 (40%) | The only source of new SHRD, for node rewards |
 | Issuance cap, year 1 | 60,000,000 (6% of *M*) | A ceiling, not a target: issuance only fills the gap between fees and the budget |
 | Cap decline *d* | 0.85 per year | 60M × (1 + 0.85 + 0.85² + …) = 400M, so the cap can never exceed the headroom |
-| Burned share of fees φ | 20% | Offsets issuance without starving the reward pool early |
+| Burned share of fees φ | 20% (under review) | The current draft. While issuance tops up rewards, a fixed burn offsets nothing and only uses headroom faster; see Fees |
 | Operator bond lock | 90 days | See above |
 
 ```{image} diagrams/supply.svg
@@ -181,11 +194,13 @@ in {doc}`roadmap` (Phase 2) and {doc}`rollout`.
 
 <span class="status-decided">Decided</span> The ticker SHRD; a hard maximum supply that counts
 every token created, so burns never free headroom; issuance only to top up node rewards, under a
-declining cap that can only be lowered; a fixed burned share of fees; a community-heavy genesis
+declining cap that can only be lowered; a community-heavy genesis
 with no sale, including locked genesis operator bonds.
 
-<span class="status-open">Open</span> The draft numbers above (*M*, *G*, bucket sizes, the cap
-schedule, φ) until Phase 1 data and legal review confirm them; the reward budget *B*; the fee
+<span class="status-open">Open</span> The Glacier rule's numbers (locked-share target,
+dial speeds, Snowpack cap) and whether it replaces the fixed burned share, pending Phase 1 data
+and legal review; a treasury share of fees; the draft numbers above (*M*, *G*, bucket sizes, the cap schedule) until Phase 1 data and
+legal review confirm them; the reward budget *B*; the fee
 pricing model; vesting terms; governance use; the qualification period *W*; and
 whether the genesis operator bond proposal survives legal review.
 

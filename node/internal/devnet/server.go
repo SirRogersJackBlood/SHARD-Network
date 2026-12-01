@@ -30,10 +30,10 @@ import (
 
 	"github.com/google/go-attestation/attest"
 
+	"shard/node/blackfrost"
 	"shard/node/internal/identity"
 	"shard/node/internal/protocol"
 	"shard/node/internal/verifier"
-	"shard/node/jam"
 )
 
 // Config sets the devnet's parameters. Values mirror docs/node-incentives.md, scaled down so
@@ -63,7 +63,7 @@ type Server struct {
 	secret   []byte
 	sessions map[string]*session
 	log      *log.Logger
-	jam      *jam.Pool
+	reserve  *blackfrost.Pool
 }
 
 type session struct {
@@ -90,13 +90,21 @@ func New(cfg Config, v *verifier.Verifier, logger *log.Logger) (*Server, error) 
 	if err != nil || len(secret) != 32 {
 		return nil, errors.New("devnet: bad secret in state file")
 	}
-	// The Jam pool lives in memory: a restarted devnet starts with an empty pool.
+	// The private-transfer pool lives in memory: a restarted devnet starts with an empty pool.
+	// Every transaction carries a Stwo proof, checked with the shard-spend tool.
+	poolCfg := blackfrost.DefaultConfig
+	if tool, err := blackfrost.FindSpendTool(); err == nil {
+		poolCfg.Verifier = tool
+		logger.Printf("private transfers: verifying proofs with %s", tool.Path)
+	} else {
+		logger.Printf("private transfers DISABLED: %v", err)
+	}
 	return &Server{cfg: cfg, v: v, st: st, secret: secret, sessions: map[string]*session{}, log: logger,
-		jam: jam.NewPool(jam.DefaultConfig)}, nil
+		reserve: blackfrost.NewPool(poolCfg)}, nil
 }
 
-// StartJam settles the Jam pool at every epoch boundary until the process exits.
-func (s *Server) StartJam() { go s.jamLoop() }
+// StartBlackfrost settles the Blackfrost pool at every epoch boundary until the process exits.
+func (s *Server) StartBlackfrost() { go s.blackfrostLoop() }
 
 // ---- epochs -------------------------------------------------------------------------------
 
@@ -140,7 +148,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/nodes/{id}/rewards", s.rewards)
 	mux.HandleFunc("GET /v1/nodes/{id}/events", s.events)
 	mux.HandleFunc("GET /v1/pool", s.pool)
-	s.jamRoutes(mux)
+	s.blackfrostRoutes(mux)
 	return withCORS(mux)
 }
 

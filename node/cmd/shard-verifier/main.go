@@ -38,7 +38,7 @@ func main() {
 	if err != nil {
 		logger.Fatal(err)
 	}
-	srv.StartJam()
+	srv.StartBlackfrost()
 	logger.Printf("devnet verifier on http://%s (epoch %ds, Relay window %d epochs, %d vendor roots)",
 		*listen, *epoch, *window, len(v.RootNames))
 	hs := &http.Server{Addr: *listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}

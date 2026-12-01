@@ -1,4 +1,4 @@
-package jam
+package blackfrost
 
 import (
 	"crypto/aes"
@@ -6,16 +6,14 @@ import (
 	"crypto/ecdh"
 	"crypto/mlkem"
 	"crypto/rand"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 )
 
 // Note is a private coin: a value owned by whoever knows the nullifier key behind Owner.
-// Commitments use SHAKE256 as a stand-in for the in-circuit hash, which is still an open
-// decision (docs/zk-layer.md).
+// Owner, Rho and R are canonical digests (8 field elements each, see poseidon2.go).
 type Note struct {
-	Value uint64   `json:"value"` // base units of SHRD
+	Value uint64   `json:"value"` // base units of SHRD, below MaxNoteValue
 	Owner [32]byte `json:"owner"`
 	Rho   [32]byte `json:"rho"` // uniqueness
 	R     [32]byte `json:"r"`   // commitment randomness (hiding)
@@ -24,21 +22,30 @@ type Note struct {
 // NewNote creates a note for an owner with fresh randomness.
 func NewNote(value uint64, owner [32]byte) (Note, error) {
 	n := Note{Value: value, Owner: owner}
-	if _, err := rand.Read(n.Rho[:]); err != nil {
+	if err := n.Valid(); err != nil {
 		return n, err
 	}
-	_, err := rand.Read(n.R[:])
+	var err error
+	if n.Rho, err = randomDigest(); err != nil {
+		return n, err
+	}
+	n.R, err = randomDigest()
 	return n, err
 }
 
-// Commitment = SHAKE256("SHRD-jam-note v1" ‖ u64be(value) ‖ owner ‖ rho ‖ r).
-func (n Note) Commitment() [32]byte {
-	return hash32("SHRD-jam-note v1", binary.BigEndian.AppendUint64(nil, n.Value), n.Owner[:], n.Rho[:], n.R[:])
+// Valid checks that the note can be committed and proven: value in range, fields canonical.
+func (n Note) Valid() error {
+	if n.Value >= MaxNoteValue {
+		return errors.New("blackfrost: note value out of range")
+	}
+	if !Canonical(n.Owner) || !Canonical(n.Rho) || !Canonical(n.R) {
+		return ErrNotCanonical
+	}
+	return nil
 }
 
-// Nullifier = SHAKE256("SHRD-jam-nf v1" ‖ nk ‖ commitment). Publishing it marks the note spent
-// without saying which note it was; only the nullifier key's holder can compute it.
-func Nullifier(nk [32]byte, cm [32]byte) [32]byte { return hash32("SHRD-jam-nf v1", nk[:], cm[:]) }
+// Commitment is the note's public commitment (Poseidon2 sponge, see poseidon2.go).
+func (n Note) Commitment() [32]byte { return noteCommitment(n.Value, n.Owner, n.Rho, n.R) }
 
 // Ciphertext is an encrypted note, published with its commitment.
 type Ciphertext struct {
@@ -48,9 +55,9 @@ type Ciphertext struct {
 }
 
 // sharedKey combines both KEMs so the note stays secret if either one holds (X-Wing style):
-// SHAKE256("SHRD-jam-kem v1" ‖ ss_mlkem ‖ ss_x25519 ‖ kem_ct ‖ eph_pub ‖ recipient_x25519).
+// SHAKE256("SHRD-blackfrost-kem v1" ‖ ss_mlkem ‖ ss_x25519 ‖ kem_ct ‖ eph_pub ‖ recipient_x25519).
 func sharedKey(ssML, ssX, kemCT, eph, recipientX []byte) []byte {
-	k := hash32("SHRD-jam-kem v1", ssML, ssX, kemCT, eph, recipientX)
+	k := hash32("SHRD-blackfrost-kem v1", ssML, ssX, kemCT, eph, recipientX)
 	return k[:]
 }
 
@@ -106,7 +113,7 @@ func Encrypt(n Note, to Address) (Ciphertext, error) {
 }
 
 // ErrNotMine means the ciphertext is not addressed to this viewing key (or was tampered with).
-var ErrNotMine = errors.New("jam: note not addressed to this key")
+var ErrNotMine = errors.New("blackfrost: note not addressed to this key")
 
 // Decrypt tries to open a ciphertext published with commitment cm.
 func (vk *ViewingKey) Decrypt(c Ciphertext, cm [32]byte) (Note, error) {
@@ -127,7 +134,7 @@ func (vk *ViewingKey) Decrypt(c Ciphertext, cm [32]byte) (Note, error) {
 		return Note{}, ErrNotMine
 	}
 	var n Note
-	if err := json.Unmarshal(body, &n); err != nil || n.Commitment() != cm || n.Owner != vk.owner {
+	if err := json.Unmarshal(body, &n); err != nil || n.Valid() != nil || n.Commitment() != cm || n.Owner != vk.owner {
 		return Note{}, ErrNotMine
 	}
 	return n, nil

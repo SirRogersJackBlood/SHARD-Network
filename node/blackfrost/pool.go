@@ -1,4 +1,4 @@
-package jam
+package blackfrost
 
 import (
 	"crypto/rand"
@@ -12,34 +12,24 @@ import (
 	"shard/node/redtailx"
 )
 
-// Scale is the number of Jam units per SHRD. The devnet counts in nano-SHRD so every amount fits
+// Scale is the number of Blackfrost units per SHRD. The devnet counts in nano-SHRD so every amount fits
 // in a uint64; the chain itself uses 18-decimal base units (docs/token.md).
-const Scale = 1_000_000_000 // units per SHRD inside Jam (nano-SHRD)
+const Scale = 1_000_000_000 // units per SHRD inside Blackfrost (nano-SHRD)
 
 // Denominations are the only amounts that may cross the pool boundary, so deposits and
 // withdrawals of the same size look alike: 1, 10, 100 and 1,000 SHRD.
 var Denominations = []uint64{1 * Scale, 10 * Scale, 100 * Scale, 1000 * Scale}
 
-// Input is one note being spent. Witness is the DEVNET STAND-IN: in the real design it is
-// replaced by a Stwo proof, and only the nullifier and anchor are public.
+// Input is one note being spent. Only its nullifier is public; the proof shows it belongs to a
+// note in the tree under Anchor that the spender owns.
 type Input struct {
 	Nullifier [32]byte `json:"nullifier"`
-	Witness   *Witness `json:"witness"`
 }
 
-// Witness is what the zero-knowledge spend proof will hide.
-type Witness struct {
-	Note Note     `json:"note"`
-	NK   [32]byte `json:"nk"`
-	Path Path     `json:"path"`
-}
-
-// Output is one new note: its commitment, its ciphertext for the recipient, and (devnet stand-in)
-// its opening so the verifier can check value balance without a proof.
+// Output is one new note: its commitment and its ciphertext for the recipient.
 type Output struct {
 	Commitment [32]byte   `json:"commitment"`
 	Ciphertext Ciphertext `json:"ciphertext"`
-	Opening    *Note      `json:"opening"`
 }
 
 // Tx is a deposit (PublicIn > 0, no inputs), a transfer, or a withdrawal (PublicOut > 0).
@@ -51,6 +41,8 @@ type Tx struct {
 	PublicOut uint64   `json:"public_out"`
 	Recipient string   `json:"recipient,omitempty"` // EVM address for withdrawals
 	Fee       uint64   `json:"fee"`
+	// Proof is a shard-spend proof of the transaction's Statement (proof.go).
+	Proof json.RawMessage `json:"proof,omitempty"`
 }
 
 // Config controls batching.
@@ -58,6 +50,8 @@ type Config struct {
 	MinBatch      int // hold the queue until at least this many transactions are waiting...
 	MaxHoldEpochs int // ...but never longer than this
 	RootHistory   int // how many recent roots are accepted as anchors
+	// Verifier checks every transaction's proof. Without one, every transaction is refused.
+	Verifier Verifier `json:"-"`
 }
 
 // DefaultConfig is used by the devnet.
@@ -113,7 +107,8 @@ func NewPool(cfg Config) *Pool {
 
 func isDenomination(v uint64) bool { return slices.Contains(Denominations, v) }
 
-// check validates a transaction against the current state. Called with p.mu held.
+// check validates a transaction's shape against the current state (spent markers, anchors).
+// The proof itself is verified once, in Submit. Called with p.mu held.
 func (p *Pool) check(tx *Tx, pending map[[32]byte]bool) error {
 	if tx.PublicIn > 0 && tx.PublicOut > 0 {
 		return errors.New("a transaction cannot both deposit and withdraw")
@@ -133,32 +128,15 @@ func (p *Pool) check(tx *Tx, pending map[[32]byte]bool) error {
 	if len(tx.Inputs) > 0 && !slices.Contains(p.roots, tx.Anchor) {
 		return errors.New("anchor is not a recent tree root")
 	}
-	in := new(big.Int).SetUint64(tx.PublicIn)
-	out := new(big.Int).SetUint64(tx.PublicOut + tx.Fee)
+	if tx.PublicOut > MaxNoteValue || tx.Fee > MaxNoteValue || tx.PublicOut+tx.Fee >= MaxNoteValue {
+		return errors.New("amounts out of range")
+	}
 	seen := map[[32]byte]bool{}
 	for _, i := range tx.Inputs {
 		if p.nullifiers[i.Nullifier] || pending[i.Nullifier] || seen[i.Nullifier] {
 			return errors.New("note already spent")
 		}
 		seen[i.Nullifier] = true
-		w := i.Witness
-		if w == nil {
-			return errors.New("missing spend witness (devnet stand-in for the ZK proof)")
-		}
-		cm := w.Note.Commitment()
-		if OwnerTag(w.NK) != w.Note.Owner || Nullifier(w.NK, cm) != i.Nullifier || w.Path.Root(cm) != tx.Anchor {
-			return errors.New("spend witness does not check out")
-		}
-		in.Add(in, new(big.Int).SetUint64(w.Note.Value))
-	}
-	for _, o := range tx.Outputs {
-		if o.Opening == nil || o.Opening.Commitment() != o.Commitment {
-			return errors.New("output opening does not match its commitment")
-		}
-		out.Add(out, new(big.Int).SetUint64(o.Opening.Value))
-	}
-	if in.Cmp(out) != 0 {
-		return fmt.Errorf("value does not balance: in %s, out %s", in, out)
 	}
 	return nil
 }
@@ -174,6 +152,13 @@ func (p *Pool) Submit(tx Tx) error {
 		}
 	}
 	if err := p.check(&tx, pending); err != nil {
+		return err
+	}
+	if p.cfg.Verifier == nil {
+		return errors.New("no proof verifier configured")
+	}
+	// The proof covers ownership, membership, nullifiers, commitments and value balance.
+	if err := p.cfg.Verifier.Verify(tx.Statement(), tx.Proof); err != nil {
 		return err
 	}
 	p.queue = append(p.queue, tx)

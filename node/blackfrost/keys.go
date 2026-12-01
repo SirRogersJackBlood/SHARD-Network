@@ -1,12 +1,13 @@
-// Package jam implements SHARD's private transfers ("Jam"): a shielded pool of encrypted notes,
+// Package blackfrost implements Blackfrost Reserve, SHARD's private transfers: a shielded pool of encrypted notes,
 // epoch-batched fixed-amount deposits and withdrawals, shuffled release of each epoch's
 // transactions, post-quantum note encryption and viewing keys (docs/private-transfers.md).
 //
-// DEVNET STAND-IN: a real spend proves, in zero knowledge (Stwo), that the spender knows a note
-// in the tree and its nullifier key. That circuit is not written yet, so on the devnet a spend
-// REVEALS its witness to the verifier. Devnet Jam transfers are NOT private from the verifier.
-// Everything else here (keys, encryption, tree, nullifiers, batching, scanning) is the real design.
-package jam
+// Every transaction carries a Stwo proof (zk/spend-circuit) that its spent notes are in the
+// tree and owned by the spender, its nullifiers and new commitments are well formed, and value
+// balances. The proofs are sound but NOT yet hiding: Stwo 2.3.0 has no zero-knowledge mode, so
+// a proof leaks partial information about the notes it spends. Devnet transfers are therefore
+// not private yet (docs/zk-layer.md).
+package blackfrost
 
 import (
 	"crypto/ecdh"
@@ -19,9 +20,9 @@ import (
 	"shard/node/internal/kmac"
 )
 
-const keyLabel = "SHRD-jam v1"
+const keyLabel = "SHRD-blackfrost v1"
 
-// SpendingKey is the 32-byte root secret of a Jam account. Whoever holds it can spend.
+// SpendingKey is the 32-byte root secret of a Blackfrost account. Whoever holds it can spend.
 type SpendingKey [32]byte
 
 // NewSpendingKey returns a fresh random spending key.
@@ -35,12 +36,10 @@ func (sk SpendingKey) derive(purpose string, n int) []byte {
 	return kmac.Sum256(sk[:], []byte(purpose), n, []byte(keyLabel))
 }
 
-// NullifierKey proves ownership inside a spend and derives nullifiers. It never leaves the
-// wallet (except in the devnet stand-in, see the package comment).
+// NullifierKey proves ownership inside a spend and derives nullifiers. It is 8 field elements
+// and never leaves the wallet: only the local prover sees it.
 func (sk SpendingKey) NullifierKey() [32]byte {
-	var nk [32]byte
-	copy(nk[:], sk.derive("nk", 32))
-	return nk
+	return digestFromBytes(sk.derive("nk", 64))
 }
 
 // ViewingKey lets its holder find and read the notes sent to an address, but not spend them.
@@ -63,10 +62,6 @@ func (sk SpendingKey) ViewingKey() (*ViewingKey, error) {
 	return &ViewingKey{mlkem: dk, x25519: xk, owner: OwnerTag(sk.NullifierKey())}, nil
 }
 
-// OwnerTag = SHAKE256("SHRD-jam-owner v1" ‖ nk). It is public (part of the address) and binds
-// notes to the nullifier key without revealing it.
-func OwnerTag(nk [32]byte) [32]byte { return hash32("SHRD-jam-owner v1", nk[:]) }
-
 // Address is what a sender needs: where to encrypt the note and whose owner tag to put in it.
 type Address struct {
 	MLKEM  []byte   `json:"mlkem"`  // ML-KEM-768 encapsulation key, 1184 bytes
@@ -88,7 +83,7 @@ func (vk *ViewingKey) Export() string {
 func ImportViewingKey(s string) (*ViewingKey, error) {
 	b, err := hex.DecodeString(s)
 	if err != nil || len(b) != 64+32+32 {
-		return nil, errors.New("jam: viewing key must be 128 bytes of hex")
+		return nil, errors.New("blackfrost: viewing key must be 128 bytes of hex")
 	}
 	dk, err := mlkem.NewDecapsulationKey768(b[:64])
 	if err != nil {
@@ -100,6 +95,9 @@ func ImportViewingKey(s string) (*ViewingKey, error) {
 	}
 	var owner [32]byte
 	copy(owner[:], b[96:])
+	if !Canonical(owner) {
+		return nil, ErrNotCanonical
+	}
 	return &ViewingKey{mlkem: dk, x25519: xk, owner: owner}, nil
 }
 

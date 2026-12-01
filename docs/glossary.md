@@ -4,6 +4,10 @@ AK (Attestation Key)
 : A restricted signing key created inside the TPM that can only sign TPM-generated data such as
   quotes. It cannot be exported.
 
+Blackfrost Reserve
+: SHARD's private transfers: a shielded pool where payments hide among every note ever created
+  ({doc}`private-transfers`). It was called "Jam" during development.
+
 Burn
 : Permanently destroying tokens. A fixed share of every SHARD fee is burned, and burned SHRD
   never frees room for new issuance.
@@ -49,6 +53,11 @@ fTPM / dTPM
 : A firmware TPM runs inside the main processor's security subsystem (Intel PTT, AMD fTPM). A
   discrete TPM is a separate chip on the motherboard bus.
 
+Glacier rule
+: The preferred supply rule for SHRD ({doc}`token`). One dial moves the reward budget toward a
+  target share of SHRD locked; the other burns surplus fees only when supply grows faster than
+  its target. Unburned surplus builds the Snowpack.
+
 IMA (Integrity Measurement Architecture)
 : A Linux subsystem that measures files before they are executed or read and can enforce an
   allowlist.
@@ -65,7 +74,7 @@ ML-DSA / ML-KEM / SLH-DSA
 : NIST post-quantum standards for lattice signatures (FIPS 204), lattice key encapsulation
   (FIPS 203) and stateless hash-based signatures (FIPS 205).
 
-Note (Jam)
+Note (Blackfrost Reserve)
 : A private coin in the shielded pool: a value, an owner tag and randomness. Only its
   commitment is public.
 
@@ -108,7 +117,7 @@ Self-bond
   an identity and the first thing slashed for misbehaviour.
 
 Shielded pool
-: The shared set of encrypted notes behind Jam. A spend hides among every note in it.
+: The shared set of encrypted notes behind Blackfrost Reserve. A spend hides among every note in it.
 
 Shamir secret sharing
 : Splitting a secret into *n* shares as points on a random polynomial of degree *t − 1*; any *t*
@@ -120,6 +129,10 @@ SHRD
 
 Slashing
 : Confiscating some or all of a node's stake as a penalty for provable misbehaviour.
+
+Snowpack
+: The Glacier rule's savings pot: surplus fees saved in busy months, capped at one year of the
+  starting reward budget, and spent on rewards in lean months before any new SHRD is minted.
 
 STARK
 : A family of transparent zero-knowledge proof systems that rely only on hash functions, and are

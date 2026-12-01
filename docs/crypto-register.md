@@ -11,7 +11,7 @@ off the security path.
 
 | Job | Primitive | Standard | Security path | Review status | Source |
 |---|---|---|---|---|---|
-| Note encryption (Jam) | ML-KEM-768 + X25519 combined with SHAKE256, then AES-256-GCM | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), [FIPS 197](https://csrc.nist.gov/pubs/fips/197/final) and [SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final) | Yes | Standard parts; the combiner needs review ({doc}`private-transfers`) | New |
+| Note encryption (Blackfrost Reserve) | ML-KEM-768 + X25519 combined with SHAKE256, then AES-256-GCM | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), [FIPS 197](https://csrc.nist.gov/pubs/fips/197/final) and [SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final) | Yes | Standard parts; the combiner needs review ({doc}`private-transfers`) | New |
 | Node and user signatures | SLH-DSA-SHAKE-128s | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | Yes | Standard, post-quantum | Reuse E46 profile |
 | Signatures where size matters | ML-DSA-44 (to evaluate) | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | Yes | Standard, post-quantum | New |
 | Key derivation | KMAC256, label `SHRD-key v1` | [SP 800-185](https://csrc.nist.gov/pubs/sp/800/185/final) | Yes | Standard | Reuse E46 rule, new label |
@@ -20,8 +20,8 @@ off the security path.
 | Key exchange (classical half) | X25519 | [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748) | Yes | Standard | New |
 | Encrypted transport | TLS 1.3 with hybrid group X25519MLKEM768 | [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446); hybrid group per [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024) | Yes | Standard (RFC 10024 is a Proposed Standard, Aug 2026) | New |
 | Threshold sharing of byte secrets | Shamir over GF(2⁸), with DKG and proactive resharing | [Shamir 1979](https://doi.org/10.1145/359168.359176); field polynomial fixed in the SHARD spec | Yes | Standard math; implementation needs review | Extend RedTail-X GF(256) code |
-| Private state and transactions | Stwo (Circle STARK over Mersenne-31, [eprint 2026/532](https://eprint.iacr.org/2026/532)) | No STARK standard exists; commitments use Blake2s per [RFC 7693](https://www.rfc-editor.org/rfc/rfc7693) | Yes | Chosen on benchmark ({doc}`zk-layer`); parameters for a proven-security target and an audit of the prover code still to do | New |
-| Note commitments inside proofs | Blake2s/SHA-3 in-circuit, or Poseidon2 | Poseidon2 has no standard; to choose ({doc}`zk-layer`) | Yes (once chosen) | Open; Poseidon2 would need external review | New |
+| Private state and transactions | Stwo (Circle STARK over Mersenne-31, [eprint 2026/532](https://eprint.iacr.org/2026/532)) | No STARK standard exists; commitments use Blake2s per [RFC 7693](https://www.rfc-editor.org/rfc/rfc7693) | Yes | Chosen on benchmark ({doc}`zk-layer`); **not zero-knowledge in version 2.3.0**, so a hiding mode is needed before it protects privacy; parameters for a proven-security target and an audit of the prover code still to do | New |
+| Note commitments, nullifiers and the note tree inside proofs | Poseidon2 over Mersenne-31, width 16, with Plonky3's published round constants ([eprint 2023/323](https://eprint.iacr.org/2023/323)) | Poseidon2 has no standard | Not yet: devnet only, until it passes the promotion process below | Chosen for the spend circuit ({doc}`zk-layer`); test vectors agree across Plonky3, the Rust circuit and the Go node; external review still needed | New |
 | Compute on shared encrypted state | Threshold FHE (TFHE / CKKS family) | No threshold-FHE standard yet; parameters per the [HomomorphicEncryption.org security standard](https://homomorphicencryption.org/standard/) | Yes (once chosen) | To evaluate; speed is the risk | New |
 | Hardware attestation | TPM 2.0 quotes (ECC P-256 AK) | [TCG TPM 2.0 Library](https://trustedcomputinggroup.org/resources/documents/tpm-library-specification) | Yes (membership only) | Standard | New |
 | Anonymous attestation | TPM 2.0 ECDAA | [TCG TPM 2.0 Library](https://trustedcomputinggroup.org/resources/documents/tpm-library-specification) | Yes (membership only) | Standard; to evaluate | New |
@@ -69,7 +69,7 @@ A primitive moves onto the security path only when all of these are true:
 standard math with a reviewed implementation, sit on the security path. Refracting Light and QTL
 are not on the security path.
 
-<span class="status-open">Open</span> The proof system, the FHE scheme, and the post-quantum
+<span class="status-open">Open</span> A zero-knowledge mode for the proof system, external review of Poseidon2, the FHE scheme, and the post-quantum
 verifiable secret sharing used in DKG. Each gets a standard reference in this table when chosen.
 
 <span class="status-trigger">Would change if</span> a standard on this page is withdrawn or

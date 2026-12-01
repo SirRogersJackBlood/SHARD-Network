@@ -86,7 +86,66 @@ Two different hashes are involved, and only one of them has a standard today.
 | Role | Choice | Status |
 |---|---|---|
 | The prover's own Merkle commitments | Blake2s (Stwo) or Keccak-f (Plonky3) | Standard hashes |
-| Note commitments and the note tree, computed *inside* the proof | Either a standard hash (Blake2s/SHA-3, slower to prove) or an arithmetisation-friendly hash such as Poseidon2 (much faster to prove) | **Open.** Poseidon2 is widely studied but not standardised, so under principle 5 it needs external review before it protects user data. The benchmark's Blake workload measures the cost of the standard-hash route directly |
+| Note commitments, nullifiers and the note tree, computed *inside* the proof | Poseidon2 over Mersenne-31, width 16 ([eprint 2023/323](https://eprint.iacr.org/2023/323)), with the round constants Plonky3 publishes ([source](https://github.com/Plonky3/Plonky3/blob/v0.8.0/mersenne-31/src/poseidon2.rs)) | **Chosen for the spend circuit, devnet only.** One Poseidon2 call costs one trace row, against dozens for Blake2s. Poseidon2 is widely studied but not standardised, so under principle 5 it needs external review before it protects real value ({doc}`crypto-register`) |
+
+## The spend circuit
+
+`zk/spend-circuit` is the first SHARD circuit: one proof per private transfer
+({doc}`private-transfers`). It proves that:
+
+- every spent note is in the note tree under the public anchor, at the position the prover
+  claims;
+- the spender knows the nullifier key behind each spent note's owner tag;
+- each published nullifier is the one that note and key give;
+- every new note's commitment is well formed, with a value below 2⁶⁰ base units;
+- value in equals value out, including the public deposit, withdrawal and fee.
+
+**Hashes.** All four are built on the Poseidon2 permutation; a digest is 8 field elements
+(248 bits), stored in 32 bytes.
+
+| Hash | Definition |
+|---|---|
+| Owner tag | Poseidon2 of the nullifier key, tagged 1 |
+| Note commitment | Sponge, tagged 2, over owner tag, ρ, r and the value in three 20-bit limbs |
+| Nullifier | Sponge, tagged 3, over nullifier key, commitment and the note's tree position |
+| Tree node | Poseidon2 of the two children |
+
+The position in the nullifier means two notes with identical contents still have different
+nullifiers, so a sender cannot plant a duplicate note that the recipient could only spend once.
+
+**Layout.** Each trace row computes one Poseidon2 permutation. A spent note takes 40 rows (owner
+tag, 4 for the commitment, 32 for the tree path, 3 for the nullifier) and a new note 4.
+Preprocessed selector columns, rebuilt by the verifier from the public statement, wire the rows
+together. Every constraint has degree 3 or less, because Stwo 2.3.0's commitment scheme does not
+yet support higher degrees: the S-box x⁵ is split by committing x² as well.
+
+**Binding.** The whole public statement and a digest of the rest of the transaction (withdrawal
+recipient, ciphertexts, fee) go into the transcript before anything is committed. A valid proof
+cannot be moved onto a changed transaction; a test changes the withdrawal recipient and checks
+that the proof is refused.
+
+**Measured** on the same laptop as the benchmark (Intel Core i7-8550U), median of 5 runs, at 100
+bits of conjectured security (blowup 4, 40 queries, 20 bits of proof of work):
+
+| Transaction | Trace rows | Prove | Verify | Proof size |
+|---|---|---|---|---|
+| Deposit (1 new note) | 16 | 0.44 s | 5 ms | 65 KB |
+| 1 spent, 2 new | 64 | 0.54 s | 7 ms | 92 KB |
+| 2 spent, 2 new | 128 | 0.57 s | 7 ms | 93 KB |
+| 4 spent, 4 new | 256 | 0.54 s | 9 ms | 109 KB |
+
+Reproduce with `cargo run --release --bin shard-spend -- bench 5` in `zk/spend-circuit`. Proof
+size is Stwo's binary size estimate; the JSON the devnet exchanges is about 2.5 times larger.
+
+:::{warning}
+**Not zero-knowledge yet.** Stwo 2.3.0 has no hiding mode
+([source](https://github.com/starkware-libs/stwo/tree/v2.3.0)): a proof opens trace values at the
+queried points, which leaks partial information about the notes it spends. The proofs are sound
+(they cannot be forged), so the devnet no longer needs to see a spend's details, but devnet
+transfers are **not private** until a hiding mode is in place. Plonky3 has one for its other
+fields ([source](https://github.com/Plonky3/Plonky3/blob/v0.8.0/fri/src/hiding_pcs.rs)) but not for
+Mersenne-31. The options are listed under Decision status.
+:::
 
 ## Security level
 
@@ -104,12 +163,17 @@ wrap. **Stwo** is the proof system: on the benchmark it was about twice as fast 
 proofs about 2.7× smaller and verified faster than Plonky3, it is in production at large scale,
 and its commitments use a standard hash (Blake2s).
 
-<span class="status-open">Open</span> The in-circuit hash (standard hash vs Poseidon2); FRI
-parameters that meet a stated **proven** security target and their proof size; how long a single
-user's transfer takes to prove on a laptop with the real spend circuit; who reviews the SHARD
-circuits and the Stwo prover code SHARD depends on.
+<span class="status-decided">Decided</span> for the devnet: the spend circuit above, with
+Poseidon2 as its in-circuit hash, pending external review. A transfer proves in about half a
+second on a 2017 laptop.
 
-<span class="status-trigger">Would change if</span> the real spend circuit, at the sizes one
-transfer needs, proves markedly faster in Plonky3 on laptop CPUs (the small-batch result above
-points that way), or the Stwo prover's own code cannot be brought under an audit SHARD can rely
-on.
+<span class="status-open">Open</span> **A zero-knowledge mode**, without which the proofs do not
+hide anything: add trace randomisation, salted commitments and a masked composition polynomial
+to Stwo and have that reviewed, adopt a hiding mode if StarkWare ships one, or move the circuit to
+Plonky3's hiding scheme on another field. Also open: FRI parameters that meet a stated **proven**
+security target; who reviews the SHARD circuits, Poseidon2 and the Stwo prover code SHARD
+depends on.
+
+<span class="status-trigger">Would change if</span> no reviewed zero-knowledge mode can be had for
+Stwo in time for the testnet (Plonky3's hiding scheme would then be the route), or the Stwo
+prover's own code cannot be brought under an audit SHARD can rely on.

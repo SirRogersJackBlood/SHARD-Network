@@ -1,16 +1,18 @@
-// Command shard-jam is a command-line Jam wallet for the SHARD devnet.
+// Command shard-blackfrost is a command-line Blackfrost Reserve wallet for the SHARD devnet.
 //
-//	shard-jam new        [-wallet FILE]                 create a spending key
-//	shard-jam address    [-wallet FILE] -out FILE       write your address for senders
-//	shard-jam balance    [-wallet FILE]
-//	shard-jam deposit    AMOUNT                         1, 10, 100 or 1000 SHRD (devnet: not real funds)
-//	shard-jam send       AMOUNT -to ADDRESS-FILE [-fee F]
-//	shard-jam withdraw   AMOUNT -to 0xEVMADDRESS [-fee F]
-//	shard-jam viewing-key                               export a read-only key for an auditor
-//	shard-jam stats
+//	shard-blackfrost new        [-wallet FILE]                 create a spending key
+//	shard-blackfrost address    [-wallet FILE] -out FILE       write your address for senders
+//	shard-blackfrost balance    [-wallet FILE]
+//	shard-blackfrost deposit    AMOUNT                         1, 10, 100 or 1000 SHRD (devnet: not real funds)
+//	shard-blackfrost send       AMOUNT -to ADDRESS-FILE [-fee F]
+//	shard-blackfrost withdraw   AMOUNT -to 0xEVMADDRESS [-fee F]
+//	shard-blackfrost viewing-key                               export a read-only key for an auditor
+//	shard-blackfrost stats
 //
 // The wallet downloads the whole note feed and nullifier list and works everything out
-// locally. DEVNET: spends reveal their witness to the verifier; they are not private yet.
+// locally. Every transaction is proven on this machine with shard-spend (zk/spend-circuit),
+// which must be next to this program, on the PATH, or named in $SHARD_SPEND. The proofs are
+// sound but not yet zero-knowledge, so devnet transfers are not private yet.
 package main
 
 import (
@@ -23,8 +25,8 @@ import (
 	"os"
 	"strings"
 
+	"shard/node/blackfrost"
 	"shard/node/internal/agent"
-	"shard/node/jam"
 )
 
 type walletFile struct {
@@ -50,7 +52,7 @@ func amount(s string) (uint64, error) {
 	if !ok || r.Sign() < 0 {
 		return 0, fmt.Errorf("bad amount %q", s)
 	}
-	r.Mul(r, new(big.Rat).SetInt64(jam.Scale))
+	r.Mul(r, new(big.Rat).SetInt64(blackfrost.Scale))
 	if !r.IsInt() || !r.Num().IsUint64() {
 		return 0, fmt.Errorf("amount %q has too many decimals or is too large", s)
 	}
@@ -58,14 +60,14 @@ func amount(s string) (uint64, error) {
 }
 
 func shrd(units uint64) string {
-	r := new(big.Rat).SetFrac(new(big.Int).SetUint64(units), big.NewInt(jam.Scale))
+	r := new(big.Rat).SetFrac(new(big.Int).SetUint64(units), big.NewInt(blackfrost.Scale))
 	return strings.TrimRight(strings.TrimRight(r.FloatString(9), "0"), ".")
 }
 
-func loadWallet(path string) (*jam.Wallet, error) {
+func loadWallet(path string) (*blackfrost.Wallet, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("%w (create one with 'shard-jam new')", err)
+		return nil, fmt.Errorf("%w (create one with 'shard-blackfrost new')", err)
 	}
 	var wf walletFile
 	if err := json.Unmarshal(b, &wf); err != nil {
@@ -75,19 +77,27 @@ func loadWallet(path string) (*jam.Wallet, error) {
 	if err != nil || len(raw) != 32 {
 		return nil, errors.New("wallet file has a bad spending key")
 	}
-	var sk jam.SpendingKey
+	var sk blackfrost.SpendingKey
 	copy(sk[:], raw)
-	return jam.NewWallet(sk)
+	w, err := blackfrost.NewWallet(sk)
+	if err != nil {
+		return nil, err
+	}
+	// Proofs are made on this machine: the prover sees the nullifier key.
+	if tool, err := blackfrost.FindSpendTool(); err == nil {
+		w.Prover = tool
+	}
+	return w, nil
 }
 
 // sync downloads the public feed, finds this wallet's notes, rebuilds the tree locally and
 // marks spent notes. It returns a path function backed by the local tree.
-func sync(c *agent.Client, w *jam.Wallet) (func(uint64) (jam.Path, [32]byte, error), error) {
-	var feed []jam.FeedEntry
-	if err := c.Get("/v1/jam/feed?from=0", &feed); err != nil {
+func sync(c *agent.Client, w *blackfrost.Wallet) (func(uint64) (blackfrost.Path, [32]byte, error), error) {
+	var feed []blackfrost.FeedEntry
+	if err := c.Get("/v1/blackfrost/feed?from=0", &feed); err != nil {
 		return nil, err
 	}
-	var tree jam.Tree
+	var tree blackfrost.Tree
 	for _, e := range feed {
 		if tree.Append(e.Commitment) != e.Position {
 			return nil, errors.New("feed is out of order")
@@ -95,7 +105,7 @@ func sync(c *agent.Client, w *jam.Wallet) (func(uint64) (jam.Path, [32]byte, err
 	}
 	w.Scan(feed)
 	var nfs []string
-	if err := c.Get("/v1/jam/nullifiers?from=0", &nfs); err != nil {
+	if err := c.Get("/v1/blackfrost/nullifiers?from=0", &nfs); err != nil {
 		return nil, err
 	}
 	spent := map[[32]byte]bool{}
@@ -107,17 +117,17 @@ func sync(c *agent.Client, w *jam.Wallet) (func(uint64) (jam.Path, [32]byte, err
 		}
 	}
 	w.Refresh(func(nf [32]byte) bool { return spent[nf] })
-	return func(pos uint64) (jam.Path, [32]byte, error) {
+	return func(pos uint64) (blackfrost.Path, [32]byte, error) {
 		p, err := tree.Path(pos)
 		return p, tree.Root(), err
 	}, nil
 }
 
-func submit(c *agent.Client, tx jam.Tx) error {
+func submit(c *agent.Client, tx blackfrost.Tx) error {
 	var res struct {
 		SettlesAfter string `json:"settles_after"`
 	}
-	if err := c.Post("/v1/jam/submit", tx, &res); err != nil {
+	if err := c.Post("/v1/blackfrost/submit", tx, &res); err != nil {
 		return err
 	}
 	fmt.Printf("queued; settles with the batch after %s (small batches may be held up to 3 epochs)\n", res.SettlesAfter)
@@ -126,14 +136,14 @@ func submit(c *agent.Client, tx jam.Tx) error {
 
 func run() error {
 	if len(os.Args) < 2 {
-		return errors.New("usage: shard-jam new|address|balance|deposit|send|withdraw|viewing-key|stats")
+		return errors.New("usage: shard-blackfrost new|address|balance|deposit|send|withdraw|viewing-key|stats")
 	}
 	cmd := os.Args[1]
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
-	walletPath := fs.String("wallet", "jam-wallet.json", "wallet file")
+	walletPath := fs.String("wallet", "blackfrost-wallet.json", "wallet file")
 	api := fs.String("api", "http://127.0.0.1:8080", "devnet verifier URL")
 	to := fs.String("to", "", "recipient: address file (send) or EVM address (withdraw)")
-	out := fs.String("out", "jam-address.json", "where to write your address")
+	out := fs.String("out", "blackfrost-address.json", "where to write your address")
 	feeStr := fs.String("fee", "0", "fee in SHRD")
 	args := parse(fs, os.Args[2:])
 	c := agent.NewClient(*api)
@@ -143,12 +153,12 @@ func run() error {
 		if _, err := os.Stat(*walletPath); err == nil {
 			return fmt.Errorf("%s already exists", *walletPath)
 		}
-		sk, err := jam.NewSpendingKey()
+		sk, err := blackfrost.NewSpendingKey()
 		if err != nil {
 			return err
 		}
 		b, _ := json.MarshalIndent(walletFile{SpendingKey: hex.EncodeToString(sk[:]),
-			Note: "Jam spending key: whoever holds this file can spend. Devnet only."}, "", "  ")
+			Note: "Blackfrost spending key: whoever holds this file can spend. Devnet only."}, "", "  ")
 		if err := os.WriteFile(*walletPath, b, 0o600); err != nil {
 			return err
 		}
@@ -156,7 +166,7 @@ func run() error {
 		return nil
 	case "stats":
 		var st map[string]any
-		if err := c.Get("/v1/jam/stats", &st); err != nil {
+		if err := c.Get("/v1/blackfrost/stats", &st); err != nil {
 			return err
 		}
 		b, _ := json.MarshalIndent(st, "", "  ")
@@ -195,13 +205,13 @@ func run() error {
 		fmt.Printf("private balance: %s SHRD in %d note(s) (%d spent)\n", shrd(w.Balance()), unspent, len(w.Notes)-unspent)
 	case "deposit", "send", "withdraw":
 		if len(args) != 1 {
-			return fmt.Errorf("usage: shard-jam %s AMOUNT ...", cmd)
+			return fmt.Errorf("usage: shard-blackfrost %s AMOUNT ...", cmd)
 		}
 		amt, err := amount(args[0])
 		if err != nil {
 			return err
 		}
-		var tx jam.Tx
+		var tx blackfrost.Tx
 		switch cmd {
 		case "deposit":
 			fmt.Println("devnet: deposits are not backed by real SHRD")
@@ -211,7 +221,7 @@ func run() error {
 			if rerr != nil {
 				return fmt.Errorf("-to must be an address file: %w", rerr)
 			}
-			var addr jam.Address
+			var addr blackfrost.Address
 			if err := json.Unmarshal(b, &addr); err != nil {
 				return err
 			}
@@ -242,7 +252,7 @@ func run() error {
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "shard-jam:", err)
+		fmt.Fprintln(os.Stderr, "shard-blackfrost:", err)
 		os.Exit(1)
 	}
 }

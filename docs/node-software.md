@@ -1,11 +1,13 @@
 # Run a node
 
-The SHARD node software has two programs, both in `node/` in the repository:
+The SHARD node software is in `node/` in the repository, plus the transfer prover in
+`zk/spend-circuit/`:
 
 | Program | Who runs it | What it does |
 |---|---|---|
 | `shard-node` | Every operator | Enrolls the machine's TPM once, then answers one TPM challenge per epoch |
-| `shard-jam` | Anyone trying Jam on a devnet | Command-line private-transfer wallet ({doc}`private-transfers`) |
+| `shard-blackfrost` | Anyone trying Blackfrost Reserve on a devnet | Command-line private-transfer wallet ({doc}`private-transfers`) |
+| `shard-spend` | Anyone sending private transfers, and whoever runs a test network | Proves each private transfer on the sender's machine and verifies it at the pool ({doc}`zk-layer`). Rust; build with `cargo build --release` |
 | `shard-verifier` | Whoever runs a test network | Checks enrollments and epoch quotes, tracks uptime and the Relay tier, and serves the {doc}`operator API <operator-api>` and the validator-pool list |
 
 :::{important}

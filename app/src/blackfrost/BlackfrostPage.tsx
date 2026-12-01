@@ -1,8 +1,8 @@
-// Jam: private transfers. Shows the shielded pool's public figures (live from a devnet, or demo
+// Blackfrost Reserve: private transfers. Shows the shielded pool's public figures (live from a devnet, or demo
 // data) and how deposits, private transfers, withdrawals and viewing keys work.
 import { useEffect, useState } from "react";
 
-export interface JamEpoch {
+export interface BlackfrostEpoch {
   epoch: number;
   held: boolean;
   applied: number;
@@ -12,7 +12,7 @@ export interface JamEpoch {
   bundle_manifest_id?: string;
 }
 
-export interface JamStats {
+export interface BlackfrostStats {
   pool: {
     notes: number;
     spent: number;
@@ -21,16 +21,16 @@ export interface JamStats {
     min_batch: number;
     denominations: number[];
     root: string;
-    last_epochs: JamEpoch[];
+    last_epochs: BlackfrostEpoch[];
   };
   epoch: number;
   epoch_ends_at: string;
   scale: number;
-  stand_in?: string;
+  notice?: string;
 }
 
 const now = Date.now();
-export const DEMO_STATS: JamStats = {
+export const DEMO_STATS: BlackfrostStats = {
   pool: {
     notes: 18_432, spent: 7_210, queued: 3, held_epochs: 1, min_batch: 4,
     denominations: [1e9, 10e9, 100e9, 1000e9],
@@ -59,17 +59,17 @@ function useCountdown(iso: string) {
   return Math.ceil(left / 1000);
 }
 
-export function JamPage({ api, demo }: { api: string | null; demo: boolean }) {
-  const [stats, setStats] = useState<JamStats | null>(demo ? DEMO_STATS : null);
+export function BlackfrostPage({ api, demo }: { api: string | null; demo: boolean }) {
+  const [stats, setStats] = useState<BlackfrostStats | null>(demo ? DEMO_STATS : null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (demo || !api) return;
     let stop = false;
     const load = () =>
-      fetch(`${api.replace(/\/+$/, "")}/v1/jam/stats`, { cache: "no-store" })
+      fetch(`${api.replace(/\/+$/, "")}/v1/blackfrost/stats`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((s: JamStats) => { if (!stop) { setStats(s); setError(null); } })
+        .then((s: BlackfrostStats) => { if (!stop) { setStats(s); setError(null); } })
         .catch((e) => !stop && setError(String(e)));
     load();
     const t = setInterval(load, 3000);
@@ -78,8 +78,8 @@ export function JamPage({ api, demo }: { api: string | null; demo: boolean }) {
 
   return (
     <>
-      <section className="jam-hero">
-        <p className="kicker">Jam · private transfers</p>
+      <section className="reserve-hero">
+        <p className="kicker">Blackfrost Reserve™ · private transfers</p>
         <h1>Send SHRD without publishing who paid whom</h1>
         <p className="muted">Your coins become encrypted notes in a shared pool. Spending one proves it is yours and
           unspent without saying which note it was. Deposits and withdrawals use fixed amounts and settle together at the
@@ -87,9 +87,9 @@ export function JamPage({ api, demo }: { api: string | null; demo: boolean }) {
       </section>
 
       {!demo && api && (
-        <p className="banner banner-warn" role="status">Devnet stand-in: until the zero-knowledge spend proof ships, a
-          spend shows its details to the devnet verifier. Devnet transfers are hidden from other users, not from the
-          verifier.</p>
+        <p className="banner banner-warn" role="status">Devnet: every transfer now carries a real proof instead of its
+          details, but the proof system does not hide everything yet (it is not zero-knowledge). Treat devnet transfers
+          as not private.</p>
       )}
       {error && <p className="banner banner-warn" role="alert">Could not load the pool: {error}</p>}
 
@@ -117,7 +117,7 @@ export function JamPage({ api, demo }: { api: string | null; demo: boolean }) {
           <p className="muted small">Your wallet can export a read-only <strong>viewing key</strong>. Whoever holds it sees
             the notes sent to you, for example an accountant or tax office, but cannot spend anything.</p>
           <p className="muted small">Privacy by default, disclosure by choice. There is no operator holding your funds, and
-            Jam is not a mixing service.</p>
+            Blackfrost Reserve is not a mixing service.</p>
         </section>
 
         <section className="panel panel-wide">
@@ -127,12 +127,12 @@ export function JamPage({ api, demo }: { api: string | null; demo: boolean }) {
               <p className="muted small">The browser wallet arrives with the testnet. On a devnet, use the command-line
                 wallet: it downloads the whole note feed and works out your balance locally, so the service never learns
                 which notes are yours.</p>
-              <pre className="code">{`shard-jam new
-shard-jam deposit 100
-shard-jam address -out my-address.json
-shard-jam send 42.5 -to their-address.json
-shard-jam withdraw 10 -to 0xYourPublicAddress
-shard-jam viewing-key`}</pre>
+              <pre className="code">{`shard-blackfrost new
+shard-blackfrost deposit 100
+shard-blackfrost address -out my-address.json
+shard-blackfrost send 42.5 -to their-address.json
+shard-blackfrost withdraw 10 -to 0xYourPublicAddress
+shard-blackfrost viewing-key`}</pre>
             </>
           )}
           <div className="actions">
@@ -146,7 +146,7 @@ shard-jam viewing-key`}</pre>
   );
 }
 
-function PoolPanels({ stats }: { stats: JamStats }) {
+function PoolPanels({ stats }: { stats: BlackfrostStats }) {
   const p = stats.pool;
   const secs = useCountdown(stats.epoch_ends_at);
   const epochs = p.last_epochs ?? []; // tolerate null from older servers
@@ -208,7 +208,7 @@ function DemoWallet() {
   ];
   return (
     <>
-      <p className="jam-balance">52.5 <span>SHRD private balance</span></p>
+      <p className="reserve-balance">52.5 <span>SHRD private balance</span></p>
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th className="num">Amount</th><th>Status</th><th>Received in epoch</th></tr></thead>

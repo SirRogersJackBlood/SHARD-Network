@@ -1,4 +1,4 @@
-package jam
+package blackfrost
 
 import "errors"
 
@@ -12,8 +12,6 @@ var zeros = func() (z [TreeDepth + 1][32]byte) {
 	}
 	return
 }()
-
-func nodeHash(l, r [32]byte) [32]byte { return hash32("SHRD-jam-tree v1", l[:], r[:]) }
 
 // Tree is an append-only Merkle tree of note commitments.
 type Tree struct {
@@ -59,7 +57,7 @@ type Path struct {
 // Path returns the membership path of the leaf at pos.
 func (t *Tree) Path(pos uint64) (Path, error) {
 	if pos >= t.Size() {
-		return Path{}, errors.New("jam: no note at that position")
+		return Path{}, errors.New("blackfrost: no note at that position")
 	}
 	p := Path{Position: pos}
 	i := pos

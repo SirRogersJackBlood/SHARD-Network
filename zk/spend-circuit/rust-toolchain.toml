@@ -1,0 +1,3 @@
+[toolchain]
+# Stwo 2.3.0 builds on this nightly (same pin as tools/zkbench).
+channel = "nightly-2026-01-15"

@@ -1,4 +1,4 @@
-package jam
+package blackfrost
 
 import (
 	"errors"
@@ -11,6 +11,9 @@ type Wallet struct {
 	VK      *ViewingKey
 	Notes   []OwnedNote
 	Scanned uint64 // feed position scanned up to
+	// Prover makes the proof every transaction needs. It sees the nullifier key, so it must
+	// run on the same machine as the wallet.
+	Prover Prover `json:"-"`
 }
 
 // OwnedNote is a note found by scanning, with where it sits in the tree.
@@ -39,7 +42,7 @@ func (w *Wallet) Scan(entries []FeedEntry) int {
 			continue
 		}
 		if n, err := w.VK.Decrypt(e.Ciphertext, e.Commitment); err == nil {
-			w.Notes = append(w.Notes, OwnedNote{Note: n, Position: e.Position, NF: Nullifier(nk, e.Commitment)})
+			w.Notes = append(w.Notes, OwnedNote{Note: n, Position: e.Position, NF: Nullifier(nk, e.Commitment, e.Position)})
 			found++
 		}
 		w.Scanned = e.Position + 1
@@ -67,13 +70,45 @@ func (w *Wallet) Balance() uint64 {
 	return b
 }
 
-func output(value uint64, to Address) (Output, error) {
+// pending is a transaction being built, with the openings the proof needs.
+type pending struct {
+	tx      Tx
+	spends  []SpendWitness
+	outputs []OutputWitness
+}
+
+func (b *pending) addOutput(value uint64, to Address) error {
 	n, err := NewNote(value, to.Owner)
 	if err != nil {
-		return Output{}, err
+		return err
 	}
 	ct, err := Encrypt(n, to)
-	return Output{Commitment: n.Commitment(), Ciphertext: ct, Opening: &n}, err
+	if err != nil {
+		return err
+	}
+	b.tx.Outputs = append(b.tx.Outputs, Output{Commitment: n.Commitment(), Ciphertext: ct})
+	b.outputs = append(b.outputs, OutputWitness{Value: n.Value, Owner: hx(n.Owner), Rho: hx(n.Rho), R: hx(n.R)})
+	return nil
+}
+
+// finish proves the transaction. The proof binds every other field, so nothing may change after.
+func (w *Wallet) finish(b *pending) (Tx, error) {
+	if w.Prover == nil {
+		return Tx{}, errors.New("wallet has no prover")
+	}
+	req := ProveRequest{Statement: b.tx.Statement(), Spends: b.spends, Outputs: b.outputs}
+	if req.Spends == nil {
+		req.Spends = []SpendWitness{}
+	}
+	if req.Outputs == nil {
+		req.Outputs = []OutputWitness{}
+	}
+	proof, err := w.Prover.Prove(req)
+	if err != nil {
+		return Tx{}, err
+	}
+	b.tx.Proof = proof
+	return b.tx, nil
 }
 
 // Deposit builds a transaction that moves one denomination from public funds into a new note.
@@ -81,15 +116,18 @@ func (w *Wallet) Deposit(amount uint64) (Tx, error) {
 	if !isDenomination(amount) {
 		return Tx{}, errors.New("deposit must be 1, 10, 100 or 1000 SHRD")
 	}
-	o, err := output(amount, w.VK.Address())
-	return Tx{PublicIn: amount, Outputs: []Output{o}}, err
+	b := &pending{tx: Tx{PublicIn: amount}}
+	if err := b.addOutput(amount, w.VK.Address()); err != nil {
+		return Tx{}, err
+	}
+	return w.finish(b)
 }
 
 // pathFn fetches a membership path and the root it leads to.
 type pathFn func(pos uint64) (Path, [32]byte, error)
 
-// spend selects unspent notes covering amount+fee and returns inputs, change and anchor.
-func (w *Wallet) spend(amount, fee uint64, paths pathFn) ([]Input, uint64, [32]byte, error) {
+// spend selects unspent notes covering amount+fee, adds them as inputs and returns the change.
+func (w *Wallet) spend(b *pending, amount, fee uint64, paths pathFn) (uint64, error) {
 	need := amount + fee
 	var picked []OwnedNote
 	var total uint64
@@ -111,52 +149,56 @@ func (w *Wallet) spend(amount, fee uint64, paths pathFn) ([]Input, uint64, [32]b
 		total += n.Note.Value
 	}
 	if total < need {
-		return nil, 0, [32]byte{}, errors.New("not enough unspent balance")
+		return 0, errors.New("not enough unspent balance")
 	}
 	if len(picked) > 4 {
-		return nil, 0, [32]byte{}, errors.New("needs more than 4 notes; consolidate first")
+		return 0, errors.New("needs more than 4 notes; consolidate first")
 	}
 	nk := w.SK.NullifierKey()
 	var anchor [32]byte
-	var inputs []Input
-	for _, n := range picked {
+	var got []Path
+	for i, n := range picked {
 		p, root, err := paths(n.Position)
 		if err != nil {
-			return nil, 0, anchor, err
+			return 0, err
+		}
+		if i > 0 && root != anchor {
+			return 0, errors.New("tree changed while building; try again")
 		}
 		anchor = root
-		inputs = append(inputs, Input{Nullifier: n.NF, Witness: &Witness{Note: n.Note, NK: nk, Path: p}})
+		got = append(got, p)
 	}
-	// All paths must lead to the same anchor; refetching after the last call keeps them consistent.
-	for i := range inputs {
-		p, root, err := paths(inputs[i].Witness.Path.Position)
-		if err != nil || root != anchor {
-			return nil, 0, anchor, errors.New("tree changed while building; try again")
+	b.tx.Anchor = anchor
+	for i, n := range picked {
+		sib := make([]string, TreeDepth)
+		for l, s := range got[i].Siblings {
+			sib[l] = hx(s)
 		}
-		inputs[i].Witness.Path = p
+		b.tx.Inputs = append(b.tx.Inputs, Input{Nullifier: n.NF})
+		b.spends = append(b.spends, SpendWitness{
+			NK: hx(nk), Value: n.Note.Value, Rho: hx(n.Note.Rho), R: hx(n.Note.R),
+			Position: n.Position, Siblings: sib,
+		})
 	}
-	return inputs, total - need, anchor, nil
+	return total - need, nil
 }
 
 // Send builds a private transfer of amount to an address.
 func (w *Wallet) Send(to Address, amount, fee uint64, paths pathFn) (Tx, error) {
-	inputs, change, anchor, err := w.spend(amount, fee, paths)
+	b := &pending{tx: Tx{Fee: fee}}
+	change, err := w.spend(b, amount, fee, paths)
 	if err != nil {
 		return Tx{}, err
 	}
-	o, err := output(amount, to)
-	if err != nil {
+	if err := b.addOutput(amount, to); err != nil {
 		return Tx{}, err
 	}
-	tx := Tx{Anchor: anchor, Inputs: inputs, Outputs: []Output{o}, Fee: fee}
 	if change > 0 {
-		c, err := output(change, w.VK.Address())
-		if err != nil {
+		if err := b.addOutput(change, w.VK.Address()); err != nil {
 			return Tx{}, err
 		}
-		tx.Outputs = append(tx.Outputs, c)
 	}
-	return tx, nil
+	return w.finish(b)
 }
 
 // Withdraw builds a withdrawal of one denomination to a public EVM address.
@@ -164,17 +206,15 @@ func (w *Wallet) Withdraw(amount uint64, recipient string, fee uint64, paths pat
 	if !isDenomination(amount) {
 		return Tx{}, errors.New("withdrawal must be 1, 10, 100 or 1000 SHRD")
 	}
-	inputs, change, anchor, err := w.spend(amount, fee, paths)
+	b := &pending{tx: Tx{PublicOut: amount, Recipient: recipient, Fee: fee}}
+	change, err := w.spend(b, amount, fee, paths)
 	if err != nil {
 		return Tx{}, err
 	}
-	tx := Tx{Anchor: anchor, Inputs: inputs, PublicOut: amount, Recipient: recipient, Fee: fee}
 	if change > 0 {
-		c, err := output(change, w.VK.Address())
-		if err != nil {
+		if err := b.addOutput(change, w.VK.Address()); err != nil {
 			return Tx{}, err
 		}
-		tx.Outputs = append(tx.Outputs, c)
 	}
-	return tx, nil
+	return w.finish(b)
 }

@@ -6,7 +6,7 @@ import { connectWallet, hasWallet, onAccountsChanged } from "./lib/wallet.ts";
 import { shortAddress } from "./lib/format.ts";
 import { RewardsChart } from "./components/RewardsChart.tsx";
 import { ActionsPanel, AttestationPanel, EventsPanel, RelayPanel, StakePanel, StatusPanel } from "./components/Panels.tsx";
-import { JamPage } from "./jam/JamPage.tsx";
+import { BlackfrostPage } from "./blackfrost/BlackfrostPage.tsx";
 
 type Config = { api: string | null; chainName: string };
 const isDemo = () => new URLSearchParams(location.search).has("demo");
@@ -16,12 +16,14 @@ export function App() {
   const [demo, setDemo] = useState(isDemo());
   const [address, setAddress] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
-  const [route, setRoute] = useState(location.hash === "#/jam" ? "jam" : "operator");
+  // "#/jam" was the feature's working name; old links still land on the right page.
+  const routeOf = () => (location.hash === "#/blackfrost" || location.hash === "#/jam" ? "blackfrost" : "operator");
+  const [route, setRoute] = useState(routeOf());
   useEffect(() => {
-    document.title = route === "jam" ? "Jam · private transfers · SHARD" : "Operator console · SHARD";
+    document.title = route === "blackfrost" ? "Blackfrost Reserve · private transfers · SHARD" : "Operator console · SHARD";
   }, [route]);
   useEffect(() => {
-    const on = () => setRoute(location.hash === "#/jam" ? "jam" : "operator");
+    const on = () => setRoute(routeOf());
     window.addEventListener("hashchange", on);
     on();
     return () => window.removeEventListener("hashchange", on);
@@ -68,12 +70,12 @@ export function App() {
         <a className="brand" href="../index.html"><img src="../assets/logo.svg" alt="" width="40" height="26" />SHARD</a>
         <nav className="tabs" aria-label="Sections">
           <a href="#/" className={route === "operator" ? "on" : ""} aria-current={route === "operator" ? "page" : undefined}>Operator</a>
-          <a href="#/jam" className={route === "jam" ? "on" : ""} aria-current={route === "jam" ? "page" : undefined}>Jam</a>
+          <a href="#/blackfrost" className={route === "blackfrost" ? "on" : ""} aria-current={route === "blackfrost" ? "page" : undefined}>Blackfrost</a>
         </nav>
         <nav className="bar-nav">
           <a href="../validators.html">Validators</a>
           <a href="../docs/operator-api.html">API</a>
-          {route === "jam" ? (demo ? <span className="wallet-chip demo-chip">Demo data</span> : null) : demo ? <span className="wallet-chip demo-chip">Demo operator</span> : viewing ? (
+          {route === "blackfrost" ? (demo ? <span className="wallet-chip demo-chip">Demo data</span> : null) : demo ? <span className="wallet-chip demo-chip">Demo operator</span> : viewing ? (
             <span className="wallet-chip" title={viewing}>Viewing {shortAddress(viewing)}</span>
           ) : address ? (
             <span className="wallet-chip" title={address}>{shortAddress(address)}</span>
@@ -84,16 +86,16 @@ export function App() {
       </header>
 
       <main className="wrap">
-        {demo && <p className="banner banner-demo" role="status">Demo data. {route === "jam" ? "These are not real notes or transfers" : "This is not a real node"}, and SHRD amounts are illustrative only.</p>}
+        {demo && <p className="banner banner-demo" role="status">Demo data. {route === "blackfrost" ? "These are not real notes or transfers" : "This is not a real node"}, and SHRD amounts are illustrative only.</p>}
         {walletError && <p className="banner banner-warn" role="alert">{walletError}</p>}
 
-        {!config ? <p className="muted">Loading…</p> : route === "jam" ? (
+        {!config ? <p className="muted">Loading…</p> : route === "blackfrost" ? (
           <>
             {!demo && !config.api && (
               <p className="banner" role="status">The testnet hasn't started, so there is no live pool yet.{" "}
                 <button className="link" onClick={startDemo}>Explore with demo data</button></p>
             )}
-            <JamPage api={config.api} demo={demo} />
+            <BlackfrostPage api={config.api} demo={demo} />
           </>
         ) : !api ? (
           <NotStarted onDemo={startDemo} />

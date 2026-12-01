@@ -87,6 +87,7 @@ fn transfer() -> Fixture {
             .map(|s| nullifier(&s.nk, &note_commitment(s.value, &alice, &s.rho, &s.r), s.position))
             .collect(),
         commitments: outputs.iter().map(|o| note_commitment(o.value, &o.owner, &o.rho, &o.r)).collect(),
+        claims: vec![],
         public_in: 0,
         public_out: SHRD / 2,
         binding: [7u8; 32],
@@ -116,7 +117,7 @@ fn rejected(p: &Public, f: impl FnOnce() -> Result<Proof, String>) -> bool {
 #[test]
 fn transfer_verifies() {
     let f = transfer();
-    let proof = prove(&f.public, &f.spends, &f.outputs).unwrap();
+    let proof = prove(&f.public, &f.spends, &f.outputs, &[]).unwrap();
     let json = serde_json::to_string(&proof).unwrap();
     println!("2-in 2-out proof: {} bytes estimated, {} bytes JSON", proof.size_estimate(), json.len());
     let back: Proof = serde_json::from_str(&json).unwrap();
@@ -130,11 +131,12 @@ fn deposit_verifies() {
         anchor: ZERO,
         nullifiers: vec![],
         commitments: vec![note_commitment(o.value, &o.owner, &o.rho, &o.r)],
+        claims: vec![],
         public_in: 10 * SHRD,
         public_out: 0,
         binding: [1u8; 32],
     };
-    verify(&p, prove(&p, &[], &[o]).unwrap()).unwrap();
+    verify(&p, prove(&p, &[], &[o], &[]).unwrap()).unwrap();
 }
 
 #[test]
@@ -143,13 +145,13 @@ fn withdrawal_without_outputs_verifies() {
     let mut p = f.public.clone();
     p.commitments.clear();
     p.public_out = 10 * SHRD;
-    verify(&p, prove(&p, &f.spends, &[]).unwrap()).unwrap();
+    verify(&p, prove(&p, &f.spends, &[], &[]).unwrap()).unwrap();
 }
 
 #[test]
 fn changed_statement_is_rejected() {
     let f = transfer();
-    let proof = prove(&f.public, &f.spends, &f.outputs).unwrap();
+    let proof = prove(&f.public, &f.spends, &f.outputs, &[]).unwrap();
     let mut cases: Vec<(&str, Public)> = vec![];
     let mut p = f.public.clone();
     p.anchor[0] += M31::from_u32_unchecked(1);
@@ -180,8 +182,8 @@ fn inflation_is_rejected() {
     let mut p = f.public.clone();
     let o = &outputs[0];
     p.commitments[0] = note_commitment(o.value, &o.owner, &o.rho, &o.r);
-    assert!(prove(&p, &f.spends, &outputs).is_err());
-    assert!(rejected(&p, || prove_unchecked(&p, &f.spends, &outputs)));
+    assert!(prove(&p, &f.spends, &outputs, &[]).is_err());
+    assert!(rejected(&p, || prove_unchecked(&p, &f.spends, &outputs, &[])));
 }
 
 #[test]
@@ -193,7 +195,7 @@ fn spending_with_the_wrong_key_is_rejected() {
     let mut p = f.public.clone();
     let cm = note_commitment(spends[0].value, &owner_tag(&spends[0].nk), &spends[0].rho, &spends[0].r);
     p.nullifiers[0] = nullifier(&spends[0].nk, &cm, spends[0].position);
-    assert!(rejected(&p, || prove_unchecked(&p, &spends, &f.outputs)));
+    assert!(rejected(&p, || prove_unchecked(&p, &spends, &f.outputs, &[])));
 }
 
 #[test]
@@ -206,5 +208,43 @@ fn wrong_position_is_rejected() {
     let s = &spends[1];
     let cm = note_commitment(s.value, &owner_tag(&s.nk), &s.rho, &s.r);
     p.nullifiers[1] = nullifier(&s.nk, &cm, s.position);
-    assert!(rejected(&p, || prove_unchecked(&p, &spends, &f.outputs)));
+    assert!(rejected(&p, || prove_unchecked(&p, &spends, &f.outputs, &[])));
+}
+
+/// Claim a 10 SHRD cache paying out 10.5 SHRD into one new note, with 0.1 SHRD fee.
+fn claim_fixture() -> (Public, Digest, OutputWitness) {
+    let ck = d(40);
+    let o = OutputWitness { value: 10 * SHRD + SHRD / 2 - SHRD / 10, owner: owner_tag(&d(41)), rho: d(42), r: d(43) };
+    let p = Public {
+        anchor: ZERO,
+        nullifiers: vec![],
+        commitments: vec![note_commitment(o.value, &o.owner, &o.rho, &o.r)],
+        claims: vec![cache_tag(&ck)],
+        public_in: 10 * SHRD + SHRD / 2,
+        public_out: SHRD / 10,
+        binding: [9u8; 32],
+    };
+    (p, ck, o)
+}
+
+#[test]
+fn cache_claim_verifies() {
+    let (p, ck, o) = claim_fixture();
+    verify(&p, prove(&p, &[], &[o], &[ck]).unwrap()).unwrap();
+}
+
+#[test]
+fn claiming_with_the_wrong_cache_key_is_rejected() {
+    let (p, _, o) = claim_fixture();
+    assert!(prove(&p, &[], &[o.clone()], &[d(666)]).is_err());
+    assert!(rejected(&p, || prove_unchecked(&p, &[], &[o], &[d(666)])));
+}
+
+#[test]
+fn a_claim_proof_cannot_be_moved_to_another_cache() {
+    let (p, ck, o) = claim_fixture();
+    let proof = prove(&p, &[], &[o], &[ck]).unwrap();
+    let mut other = p.clone();
+    other.claims[0] = cache_tag(&d(77));
+    assert!(verify(&other, proof).is_err());
 }

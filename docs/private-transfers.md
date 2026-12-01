@@ -65,6 +65,12 @@ A wallet downloads **the whole** note feed and **the whole** nullifier list, reb
 locally and works out its own balance and paths. It never asks "is my note spent?" or "what is
 my note's path?", questions that would reveal which notes it owns.
 
+## Caches
+
+Holders can also lock SHRD inside the pool for 3, 6, 8 or 14 months. A locked cache backs the
+network and shares in its rewards, and is claimed back into a private note when it unlocks. See
+{doc}`caches`.
+
 ## Infrastructure
 
 | Component | Role | Devnet today |

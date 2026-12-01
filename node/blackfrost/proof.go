@@ -18,6 +18,7 @@ type Statement struct {
 	Anchor      string   `json:"anchor"`
 	Nullifiers  []string `json:"nullifiers"`
 	Commitments []string `json:"commitments"`
+	Claims      []string `json:"claims"` // tags of the caches claimed
 	PublicIn    uint64   `json:"public_in"`
 	PublicOut   uint64   `json:"public_out"` // withdrawal plus fee
 	Binding     string   `json:"binding"`
@@ -41,11 +42,17 @@ type OutputWitness struct {
 	R     string `json:"r"`
 }
 
+// ClaimWitness is the secret key behind one claimed cache's tag.
+type ClaimWitness struct {
+	CK string `json:"ck"`
+}
+
 // ProveRequest is everything the prover needs.
 type ProveRequest struct {
 	Statement Statement       `json:"statement"`
 	Spends    []SpendWitness  `json:"spends"`
 	Outputs   []OutputWitness `json:"outputs"`
+	Claims    []ClaimWitness  `json:"claims"`
 }
 
 // Prover makes transaction proofs (the wallet side).
@@ -75,6 +82,7 @@ func (tx Tx) Statement() Statement {
 		Anchor:      hx(tx.Anchor),
 		Nullifiers:  []string{},
 		Commitments: []string{},
+		Claims:      []string{},
 		PublicIn:    tx.PublicIn,
 		PublicOut:   tx.PublicOut + tx.Fee,
 		Binding:     hx(tx.Binding()),
@@ -84,6 +92,9 @@ func (tx Tx) Statement() Statement {
 	}
 	for _, o := range tx.Outputs {
 		st.Commitments = append(st.Commitments, hx(o.Commitment))
+	}
+	for _, c := range tx.Claims {
+		st.Claims = append(st.Claims, hx(c.Tag))
 	}
 	return st
 }

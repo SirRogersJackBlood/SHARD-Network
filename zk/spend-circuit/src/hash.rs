@@ -9,6 +9,7 @@
 //! | note commitment | sponge, tag 2: absorb `owner`, `rho`, `r`, `[v0, v1, v2, 0 x5]` |
 //! | nullifier | sponge, tag 3: absorb `nk`, `cm`, `[pos_lo, pos_hi, 0 x6]` |
 //! | tree node | `P([left | right])[0..8]` |
+//! | cache tag | `P([ck | 4, 0 x7])[0..8]` |
 //!
 //! The sponge has rate 8 and capacity 8; the domain tag sits in the first capacity element and
 //! every input has a fixed length, so no padding is needed. `v0..v2` are the 20-bit limbs of the
@@ -26,6 +27,7 @@ pub type Digest = [M31; 8];
 pub const TAG_OWNER: u32 = 1;
 pub const TAG_NOTE: u32 = 2;
 pub const TAG_NULLIFIER: u32 = 3;
+pub const TAG_CACHE: u32 = 4;
 
 pub const TREE_DEPTH: usize = 32;
 pub const VALUE_LIMB_BITS: u32 = 20;
@@ -71,6 +73,11 @@ pub fn position_limbs(pos: u64) -> [M31; 2] {
 
 pub fn owner_tag(nk: &Digest) -> Digest {
     head(&start(nk, TAG_OWNER))
+}
+
+/// The public tag of a Blackfrost cache; only the holder of the cache key `ck` can claim it.
+pub fn cache_tag(ck: &Digest) -> Digest {
+    head(&start(ck, TAG_CACHE))
 }
 
 pub fn note_commitment(value: u64, owner: &Digest, rho: &Digest, r: &Digest) -> Digest {

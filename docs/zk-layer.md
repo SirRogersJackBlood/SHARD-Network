@@ -98,6 +98,8 @@ Two different hashes are involved, and only one of them has a standard today.
 - the spender knows the nullifier key behind each spent note's owner tag;
 - each published nullifier is the one that note and key give;
 - every new note's commitment is well formed, with a value below 2⁶⁰ base units;
+- for each Blackfrost cache claimed, the prover knows the key behind its public tag
+  ({doc}`caches`);
 - value in equals value out, including the public deposit, withdrawal and fee.
 
 **Hashes.** All four are built on the Poseidon2 permutation; a digest is 8 field elements

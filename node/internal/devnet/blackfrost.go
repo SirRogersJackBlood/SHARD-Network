@@ -21,6 +21,7 @@ func (s *Server) blackfrostRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/blackfrost/feed", s.blackfrostFeed)
 	mux.HandleFunc("GET /v1/blackfrost/nullifiers", s.blackfrostNullifiers)
 	mux.HandleFunc("GET /v1/blackfrost/stats", s.blackfrostStats)
+	mux.HandleFunc("GET /v1/blackfrost/caches", s.blackfrostCaches)
 }
 
 // blackfrostLoop settles the Blackfrost queue at the end of every epoch.
@@ -68,6 +69,13 @@ func (s *Server) blackfrostNullifiers(w http.ResponseWriter, r *http.Request) {
 		out = append(out, hex.EncodeToString(nf[:]))
 	}
 	writeJSON(w, 200, out)
+}
+
+// blackfrostCaches lists every cache record. Owners are tags, never addresses; wallets find their
+// own caches locally.
+func (s *Server) blackfrostCaches(w http.ResponseWriter, r *http.Request) {
+	from, _ := strconv.Atoi(r.URL.Query().Get("from"))
+	writeJSON(w, 200, s.reserve.Caches(from))
 }
 
 func (s *Server) blackfrostStats(w http.ResponseWriter, _ *http.Request) {

@@ -25,6 +25,7 @@ const (
 	tagOwner     = 1
 	tagNote      = 2
 	tagNullifier = 3
+	tagCache     = 4
 
 	valueLimbBits = 20
 	// MaxNoteValue is the largest value a note can hold, plus one (2^60 base units).
@@ -175,6 +176,9 @@ func valueLimbs(v uint64) []uint32 {
 	const mask = 1<<valueLimbBits - 1
 	return []uint32{uint32(v & mask), uint32(v >> valueLimbBits & mask), uint32(v >> (2 * valueLimbBits) & mask)}
 }
+
+// CacheTag is the public tag of a cache whose secret key is ck.
+func CacheTag(ck [32]byte) [32]byte { return digest(start(ck, tagCache)) }
 
 // OwnerTag is public (part of the address) and binds notes to the nullifier key nk.
 func OwnerTag(nk [32]byte) [32]byte { return digest(start(nk, tagOwner)) }

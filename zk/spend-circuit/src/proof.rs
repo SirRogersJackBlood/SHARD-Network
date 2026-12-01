@@ -21,7 +21,7 @@ use crate::air::{
     Public, SpendComponent, SpendEval, SpendWitness,
 };
 use crate::hash::{
-    from_hex, merkle_root, note_commitment, nullifier, owner_tag, Digest, TREE_DEPTH,
+    cache_tag, from_hex, merkle_root, note_commitment, nullifier, owner_tag, Digest, TREE_DEPTH,
     VALUE_BOUND,
 };
 
@@ -50,6 +50,9 @@ pub struct StatementJson {
     pub nullifiers: Vec<String>,
     /// Commitments of the new notes.
     pub commitments: Vec<String>,
+    /// Tags of Blackfrost caches claimed (their payout arrives as `public_in`).
+    #[serde(default)]
+    pub claims: Vec<String>,
     pub public_in: u64,
     /// Withdrawal plus fee.
     pub public_out: u64,
@@ -81,6 +84,14 @@ pub struct ProveRequest {
     pub statement: StatementJson,
     pub spends: Vec<SpendJson>,
     pub outputs: Vec<OutputJson>,
+    /// Secret cache keys, one per claimed cache tag.
+    #[serde(default)]
+    pub claims: Vec<ClaimJson>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct ClaimJson {
+    pub ck: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -105,6 +116,7 @@ pub fn parse_statement(s: &StatementJson) -> Result<Public, String> {
         anchor: from_hex(&s.anchor)?,
         nullifiers: s.nullifiers.iter().map(|x| from_hex(x)).collect::<Result<_, _>>()?,
         commitments: s.commitments.iter().map(|x| from_hex(x)).collect::<Result<_, _>>()?,
+        claims: s.claims.iter().map(|x| from_hex(x)).collect::<Result<_, _>>()?,
         public_in: s.public_in,
         public_out: s.public_out,
         binding: hex32(&s.binding)?,
@@ -114,9 +126,9 @@ pub fn parse_statement(s: &StatementJson) -> Result<Public, String> {
 }
 
 fn check_shape(p: &Public) -> Result<(), String> {
-    let (n_in, n_out) = (p.nullifiers.len(), p.commitments.len());
-    if n_in + n_out == 0 || n_in > MAX_NOTES || n_out > MAX_NOTES {
-        return Err(format!("need 1 to {MAX_NOTES} spends and 0 to {MAX_NOTES} outputs, not both empty"));
+    let (n_in, n_out, n_claims) = (p.nullifiers.len(), p.commitments.len(), p.claims.len());
+    if n_in + n_out + n_claims == 0 || n_in > MAX_NOTES || n_out > MAX_NOTES || n_claims > MAX_NOTES {
+        return Err(format!("up to {MAX_NOTES} each of spends, outputs and claims, and not all empty"));
     }
     if p.public_in >= VALUE_BOUND || p.public_out >= VALUE_BOUND {
         return Err("public amount out of range".into());
@@ -124,7 +136,9 @@ fn check_shape(p: &Public) -> Result<(), String> {
     Ok(())
 }
 
-pub fn parse_witness(req: &ProveRequest) -> Result<(Public, Vec<SpendWitness>, Vec<OutputWitness>), String> {
+pub type Witness = (Public, Vec<SpendWitness>, Vec<OutputWitness>, Vec<Digest>);
+
+pub fn parse_witness(req: &ProveRequest) -> Result<Witness, String> {
     let p = parse_statement(&req.statement)?;
     let spends = req
         .spends
@@ -156,17 +170,28 @@ pub fn parse_witness(req: &ProveRequest) -> Result<(Public, Vec<SpendWitness>, V
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
-    Ok((p, spends, outputs))
+    let claims = req.claims.iter().map(|c| from_hex(&c.ck)).collect::<Result<Vec<_>, _>>()?;
+    Ok((p, spends, outputs, claims))
 }
 
 // ---------- Proving ----------
 
 /// Check the witness against the statement natively, so a bad request gets a clear error
 /// instead of a proof that will not verify.
-pub fn check_witness(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitness]) -> Result<(), String> {
+pub fn check_witness(
+    p: &Public,
+    spends: &[SpendWitness],
+    outputs: &[OutputWitness],
+    claims: &[Digest],
+) -> Result<(), String> {
     check_shape(p)?;
-    if spends.len() != p.nullifiers.len() || outputs.len() != p.commitments.len() {
+    if spends.len() != p.nullifiers.len() || outputs.len() != p.commitments.len() || claims.len() != p.claims.len() {
         return Err("witness does not match the statement's shape".into());
+    }
+    for (j, ck) in claims.iter().enumerate() {
+        if cache_tag(ck) != p.claims[j] {
+            return Err(format!("claim {j}: key does not match the cache tag"));
+        }
     }
     let mut total_in = p.public_in as u128;
     let mut total_out = p.public_out as u128;
@@ -206,7 +231,8 @@ fn mix_statement(channel: &mut Blake2sChannel, p: &Public) {
         .collect();
     words.push(p.nullifiers.len() as u32);
     words.push(p.commitments.len() as u32);
-    for d in std::iter::once(&p.anchor).chain(&p.nullifiers).chain(&p.commitments) {
+    words.push(p.claims.len() as u32);
+    for d in std::iter::once(&p.anchor).chain(&p.nullifiers).chain(&p.commitments).chain(&p.claims) {
         words.extend(d.iter().map(|x| x.0));
     }
     for v in [p.public_in, p.public_out] {
@@ -218,7 +244,7 @@ fn mix_statement(channel: &mut Blake2sChannel, p: &Public) {
 }
 
 fn component(p: &Public) -> SpendComponent {
-    let log_n = log_rows(p.nullifiers.len(), p.commitments.len());
+    let log_n = log_rows(p.nullifiers.len(), p.commitments.len(), p.claims.len());
     SpendComponent::new(
         &mut TraceLocationAllocator::default(),
         SpendEval { log_n_rows: log_n, delta: public_delta(p) },
@@ -233,8 +259,13 @@ fn twiddles(log_n: u32) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend
 }
 
 /// Prove without checking the witness first. Only tests should call this directly.
-pub fn prove_unchecked(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitness]) -> Result<Proof, String> {
-    let log_n = log_rows(spends.len(), outputs.len());
+pub fn prove_unchecked(
+    p: &Public,
+    spends: &[SpendWitness],
+    outputs: &[OutputWitness],
+    claims: &[Digest],
+) -> Result<Proof, String> {
+    let log_n = log_rows(spends.len(), outputs.len(), claims.len());
     let tw = twiddles(log_n);
     let channel = &mut Blake2sChannel::default();
     mix_statement(channel, p);
@@ -245,23 +276,23 @@ pub fn prove_unchecked(p: &Public, spends: &[SpendWitness], outputs: &[OutputWit
     tb.commit(channel);
 
     let mut tb = cs.tree_builder();
-    tb.extend_evals(to_evaluations(main_columns(p, spends, outputs), log_n));
+    tb.extend_evals(to_evaluations(main_columns(p, spends, outputs, claims), log_n));
     tb.commit(channel);
 
     let c = component(p);
     stwo_prove::<SimdBackend, Blake2sMerkleChannel>(&[&c], channel, cs).map_err(|e| format!("{e:?}"))
 }
 
-pub fn prove(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitness]) -> Result<Proof, String> {
-    check_witness(p, spends, outputs)?;
-    prove_unchecked(p, spends, outputs)
+pub fn prove(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitness], claims: &[Digest]) -> Result<Proof, String> {
+    check_witness(p, spends, outputs, claims)?;
+    prove_unchecked(p, spends, outputs, claims)
 }
 
 // ---------- Verifying ----------
 
 /// The root of the preprocessed columns, rebuilt from the statement alone.
 fn expected_preprocessed_root(p: &Public) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
-    let log_n = log_rows(p.nullifiers.len(), p.commitments.len());
+    let log_n = log_rows(p.nullifiers.len(), p.commitments.len(), p.claims.len());
     let tw = twiddles(log_n);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config(), &tw);
     let mut tb = cs.tree_builder();

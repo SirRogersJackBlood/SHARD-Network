@@ -79,6 +79,7 @@ operator-api
 privacy-layer
 zk-layer
 private-transfers
+caches
 data-availability
 crypto-register
 known-limits

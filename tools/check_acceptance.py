@@ -28,12 +28,12 @@ REQUIRED_PAGES = [
     "roadmap", "glossary", "contributing",
     "plain-english", "compare", "built-to-last", "test-your-hardware", "rollout",
     "node-incentives", "token", "operator-api", "node-software",
-    "data-availability", "zk-layer", "private-transfers",
+    "data-availability", "zk-layer", "private-transfers", "caches",
 ]
 SPEC_PAGES = [
     "threat-model", "architecture", "node-hardware", "node-os-attestation", "identity-keys",
     "privacy-layer", "crypto-register", "known-limits", "node-incentives", "token", "operator-api",
-    "node-software", "data-availability", "zk-layer", "private-transfers",
+    "node-software", "data-availability", "zk-layer", "private-transfers", "caches",
 ]
 
 # Names of other projects. Any line that mentions one must carry a link on that line.

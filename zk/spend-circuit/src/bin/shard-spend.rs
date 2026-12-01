@@ -24,8 +24,8 @@ fn stdin_json<T: serde::de::DeserializeOwned>() -> Result<T, String> {
 
 fn cmd_prove() -> Result<(), String> {
     let req: ProveRequest = stdin_json()?;
-    let (p, spends, outputs) = parse_witness(&req)?;
-    let proof = prove(&p, &spends, &outputs)?;
+    let (p, spends, outputs, claims) = parse_witness(&req)?;
+    let proof = prove(&p, &spends, &outputs, &claims)?;
     println!("{}", serde_json::json!({ "proof": proof }));
     Ok(())
 }
@@ -61,6 +61,7 @@ fn cmd_vectors() {
         "siblings": siblings.iter().map(to_hex).collect::<Vec<_>>(),
         "merkle_root": to_hex(&merkle_root(&cm, position, &siblings)),
         "empty_root": to_hex(&empty_roots()[TREE_DEPTH]),
+        "cache_tag": to_hex(&cache_tag(&nk)),
     });
     println!("{}", serde_json::to_string_pretty(&v).unwrap());
 }
@@ -108,6 +109,7 @@ fn sample(n_in: usize, n_out: usize) -> (Public, Vec<SpendWitness>, Vec<OutputWi
             .map(|s| nullifier(&nk, &note_commitment(s.value, &owner, &s.rho, &s.r), s.position))
             .collect(),
         commitments: outputs.iter().map(|o| note_commitment(o.value, &o.owner, &o.rho, &o.r)).collect(),
+        claims: vec![],
         public_in: if n_in == 0 { total } else { 0 },
         public_out,
         binding: [0u8; 32],
@@ -124,7 +126,7 @@ fn cmd_bench(runs: usize) {
         let mut sizes = (0, 0);
         for _ in 0..runs {
             let t = Instant::now();
-            let proof = prove(&p, &s, &o).expect("prove");
+            let proof = prove(&p, &s, &o, &[]).expect("prove");
             prove_ms.push(t.elapsed().as_secs_f64() * 1e3);
             sizes = (proof.size_estimate(), serde_json::to_string(&proof).unwrap().len());
             let t = Instant::now();
@@ -135,7 +137,7 @@ fn cmd_bench(runs: usize) {
             v.sort_by(|a, b| a.partial_cmp(b).unwrap());
             v[v.len() / 2]
         };
-        let rows = 1usize << shard_spend::air::log_rows(n_in, n_out);
+        let rows = 1usize << shard_spend::air::log_rows(n_in, n_out, 0);
         println!(
             "{n_in}-in {n_out}-out  {rows:>5}  {:>8.0}  {:>9.0}  {:>11}  {:>10}",
             med(&mut prove_ms),

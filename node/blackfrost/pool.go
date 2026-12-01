@@ -41,6 +41,10 @@ type Tx struct {
 	PublicOut uint64   `json:"public_out"`
 	Recipient string   `json:"recipient,omitempty"` // EVM address for withdrawals
 	Fee       uint64   `json:"fee"`
+	// Lock sends PublicOut into a new cache instead of to Recipient (caches.go).
+	Lock *LockRequest `json:"lock,omitempty"`
+	// Claims bring matured caches back into the pool; PublicIn is their value.
+	Claims []ClaimRequest `json:"claims,omitempty"`
 	// Proof is a shard-spend proof of the transaction's Statement (proof.go).
 	Proof json.RawMessage `json:"proof,omitempty"`
 }
@@ -52,24 +56,34 @@ type Config struct {
 	RootHistory   int // how many recent roots are accepted as anchors
 	// Verifier checks every transaction's proof. Without one, every transaction is refused.
 	Verifier Verifier `json:"-"`
+	// Caches: lock tiers, epochs per month of lock time, and the devnet's reward per epoch.
+	CacheTiers          []CacheTier
+	EpochsPerMonth      int
+	CacheRewardPerEpoch uint64
 }
 
 // DefaultConfig is used by the devnet.
-var DefaultConfig = Config{MinBatch: 4, MaxHoldEpochs: 3, RootHistory: 100}
+// On the devnet a month of lock time is 10 epochs, so a 3-month cache matures in 30 epochs, and
+// caches share 0.05 SHRD of stand-in rewards each epoch.
+var DefaultConfig = Config{MinBatch: 4, MaxHoldEpochs: 3, RootHistory: 100,
+	CacheTiers: DefaultCacheTiers, EpochsPerMonth: 10, CacheRewardPerEpoch: Scale / 20}
 
 // Pool is the shielded pool's state machine.
 type Pool struct {
-	mu         sync.Mutex
-	cfg        Config
-	tree       Tree
-	roots      [][32]byte
-	nullifiers map[[32]byte]bool
-	nfFeed     [][32]byte // every published nullifier, in order, so wallets check spends locally
-	queue      []Tx
-	held       int
-	feed       []FeedEntry
-	epochs     []EpochResult
-	withdrawn  map[string]uint64
+	mu           sync.Mutex
+	cfg          Config
+	tree         Tree
+	roots        [][32]byte
+	nullifiers   map[[32]byte]bool
+	nfFeed       [][32]byte // every published nullifier, in order, so wallets check spends locally
+	queue        []Tx
+	held         int
+	feed         []FeedEntry
+	epochs       []EpochResult
+	withdrawn    map[string]uint64
+	caches       []*Cache
+	indexes      map[int]*big.Rat
+	cacheRewards uint64
 }
 
 // FeedEntry is a published note: wallets scan these to find their own.
@@ -113,14 +127,17 @@ func (p *Pool) check(tx *Tx, pending map[[32]byte]bool) error {
 	if tx.PublicIn > 0 && tx.PublicOut > 0 {
 		return errors.New("a transaction cannot both deposit and withdraw")
 	}
-	if tx.PublicIn > 0 && (!isDenomination(tx.PublicIn) || len(tx.Inputs) > 0) {
+	if tx.PublicIn > 0 && len(tx.Claims) == 0 && (!isDenomination(tx.PublicIn) || len(tx.Inputs) > 0) {
 		return errors.New("deposits must be exactly one denomination (1, 10, 100 or 1000 SHRD) and spend no notes")
 	}
-	if tx.PublicOut > 0 && !isDenomination(tx.PublicOut) {
+	if tx.PublicOut > 0 && tx.Lock == nil && !isDenomination(tx.PublicOut) {
 		return errors.New("withdrawals must be exactly one denomination (1, 10, 100 or 1000 SHRD)")
 	}
-	if tx.PublicOut > 0 && len(tx.Recipient) != 42 {
+	if tx.PublicOut > 0 && tx.Lock == nil && len(tx.Recipient) != 42 {
 		return errors.New("withdrawals need an EVM recipient address")
+	}
+	if err := p.checkCache(tx); err != nil {
+		return err
 	}
 	if len(tx.Inputs) > 4 || len(tx.Outputs) > 4 || len(tx.Outputs) == 0 && tx.PublicOut == 0 {
 		return errors.New("1 to 4 outputs and at most 4 inputs")
@@ -171,6 +188,7 @@ func (p *Pool) CloseEpoch(epoch uint64) EpochResult {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	res := EpochResult{Epoch: epoch}
+	p.accrueCaches(epoch)  // caches earn every epoch, whether or not anything settles
 	if len(p.queue) == 0 { // nothing to settle: not worth a history entry or a new anchor
 		res.Root = p.tree.Root()
 		return res
@@ -199,7 +217,8 @@ func (p *Pool) CloseEpoch(epoch uint64) EpochResult {
 			pos := p.tree.Append(o.Commitment)
 			added = append(added, FeedEntry{Position: pos, Commitment: o.Commitment, Ciphertext: o.Ciphertext, Epoch: epoch})
 		}
-		if tx.PublicOut > 0 {
+		p.applyCache(&tx, epoch)
+		if tx.PublicOut > 0 && tx.Lock == nil {
 			res.Withdrawals = append(res.Withdrawals, Withdrawal{Recipient: tx.Recipient, Amount: tx.PublicOut})
 			p.withdrawn[tx.Recipient] += tx.PublicOut
 		}
@@ -274,6 +293,8 @@ type Stats struct {
 	Denominations []uint64      `json:"denominations"`
 	Root          string        `json:"root"`
 	LastEpochs    []EpochResult `json:"last_epochs"`
+	CacheTiers    []TierView    `json:"cache_tiers"`
+	CacheRewards  uint64        `json:"cache_rewards"` // devnet stand-in rewards paid to caches so far
 }
 
 // Stats returns the pool's public figures.
@@ -286,5 +307,6 @@ func (p *Pool) Stats() Stats {
 	}
 	r := p.tree.Root()
 	return Stats{Notes: p.tree.Size(), Spent: len(p.nullifiers), Queued: len(p.queue), HeldEpochs: p.held,
-		MinBatch: p.cfg.MinBatch, Denominations: Denominations, Root: fmt.Sprintf("%x", r[:]), LastEpochs: last}
+		MinBatch: p.cfg.MinBatch, Denominations: Denominations, Root: fmt.Sprintf("%x", r[:]), LastEpochs: last,
+		CacheTiers: p.tierViews(), CacheRewards: p.cacheRewards}
 }

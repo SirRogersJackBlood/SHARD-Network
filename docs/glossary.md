@@ -8,6 +8,11 @@ Blackfrost Reserve
 : SHARD's private transfers: a shielded pool where payments hide among every note ever created
   ({doc}`private-transfers`). It was called "Jam" during development.
 
+Cache (Blackfrost)
+: SHRD locked in Blackfrost Reserve for 3, 6, 8 or 14 months. It backs the network, grows with
+  its lock period's index, and is claimed into a new private note when it unlocks
+  ({doc}`caches`).
+
 Burn
 : Permanently destroying tokens. A fixed share of every SHARD fee is burned, and burned SHRD
   never frees room for new issuance.

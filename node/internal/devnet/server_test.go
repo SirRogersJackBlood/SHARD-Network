@@ -165,3 +165,30 @@ func TestReadOnlyAPIAllowsAnyOrigin(t *testing.T) {
 		t.Fatalf("pool: %v", pool)
 	}
 }
+
+func TestCachesAndTiersArePublished(t *testing.T) {
+	_, ts := newTestServer(t)
+	r, err := http.Get(ts.URL + "/v1/blackfrost/caches")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var caches []any
+	if err := json.NewDecoder(r.Body).Decode(&caches); err != nil || caches == nil {
+		t.Fatalf("caches must be a JSON list, even when empty: %v", err)
+	}
+	r.Body.Close()
+	r2, _ := http.Get(ts.URL + "/v1/blackfrost/stats")
+	var stats struct {
+		Pool struct {
+			CacheTiers []struct {
+				Months int    `json:"months"`
+				Index  string `json:"index"`
+			} `json:"cache_tiers"`
+		} `json:"pool"`
+	}
+	json.NewDecoder(r2.Body).Decode(&stats)
+	r2.Body.Close()
+	if len(stats.Pool.CacheTiers) != 4 || stats.Pool.CacheTiers[3].Months != 14 || stats.Pool.CacheTiers[0].Index != "1.000000" {
+		t.Fatalf("cache tiers: %+v", stats.Pool.CacheTiers)
+	}
+}

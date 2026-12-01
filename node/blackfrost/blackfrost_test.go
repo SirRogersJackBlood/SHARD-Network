@@ -39,8 +39,13 @@ func unhex(s string) (d [32]byte) {
 
 func checkWitness(req ProveRequest) error {
 	st := req.Statement
-	if len(req.Spends) != len(st.Nullifiers) || len(req.Outputs) != len(st.Commitments) {
+	if len(req.Spends) != len(st.Nullifiers) || len(req.Outputs) != len(st.Commitments) || len(req.Claims) != len(st.Claims) {
 		return errors.New("shape mismatch")
+	}
+	for j, c := range req.Claims {
+		if CacheTag(unhex(c.CK)) != unhex(st.Claims[j]) {
+			return errors.New("cache key does not match its tag")
+		}
 	}
 	in, out := st.PublicIn, st.PublicOut
 	for i, s := range req.Spends {
@@ -416,6 +421,7 @@ func TestHashesMatchCircuit(t *testing.T) {
 		Siblings       []string `json:"siblings"`
 		MerkleRoot     string   `json:"merkle_root"`
 		EmptyRoot      string   `json:"empty_root"`
+		CacheTag       string   `json:"cache_tag"`
 	}
 	if err := json.Unmarshal(b, &v); err != nil || len(v.Siblings) != TreeDepth {
 		t.Fatalf("bad vectors file: %v", err)
@@ -438,6 +444,7 @@ func TestHashesMatchCircuit(t *testing.T) {
 		"tree node":       {hx(nodeHash(rho, r)), v.Node},
 		"merkle root":     {hx(path.Root(cm)), v.MerkleRoot},
 		"empty root":      {hx(empty.Root()), v.EmptyRoot},
+		"cache tag":       {hx(CacheTag(nk)), v.CacheTag},
 	} {
 		if got[0] != got[1] {
 			t.Errorf("%s: Go %s, circuit %s", name, got[0], got[1])
@@ -460,7 +467,8 @@ func TestRealProofs(t *testing.T) {
 		}
 		tool = SpendTool{Path: local}
 	}
-	p := NewPool(Config{MinBatch: 1, RootHistory: 100, Verifier: tool})
+	p := NewPool(Config{MinBatch: 1, RootHistory: 100, Verifier: tool,
+		CacheTiers: DefaultCacheTiers, EpochsPerMonth: 1, CacheRewardPerEpoch: Scale / 10})
 	alice, bob := walletWith(t, tool), walletWith(t, tool)
 	var epoch uint64
 	d, err := alice.Deposit(100 * Scale)
@@ -502,5 +510,173 @@ func TestRealProofs(t *testing.T) {
 	bob.Refresh(p.Spent)
 	if bob.Balance() != 50*Scale {
 		t.Fatalf("bob balance %d", bob.Balance())
+	}
+
+	// Lock 10 SHRD in a 3-month cache, let it mature, and claim it, all with real proofs.
+	lock, err := bob.Lock(10*Scale, 3, 0, p.PathAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Submit(lock); err != nil {
+		t.Fatal(err)
+	}
+	settle(p, &epoch)
+	for range 3 * p.cfg.EpochsPerMonth {
+		epoch++
+		p.CloseEpoch(epoch)
+	}
+	bob.Scan(p.Feed(bob.Scanned))
+	bob.Refresh(p.Spent)
+	mine := bob.FindCaches(p.Caches(0))
+	if len(mine) != 1 || !mine[0].Matured || mine[0].Value <= 10*Scale {
+		t.Fatalf("cache not found, not matured or did not grow: %+v", mine)
+	}
+	claim, err := bob.Claim(mine, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Submit(claim); err != nil {
+		t.Fatal(err)
+	}
+	settle(p, &epoch)
+	bob.Scan(p.Feed(bob.Scanned))
+	if bob.Balance() != 40*Scale+mine[0].Value {
+		t.Fatalf("bob balance after claim %d, want %d", bob.Balance(), 40*Scale+mine[0].Value)
+	}
+}
+
+func cachePool() *Pool {
+	return newPool(Config{MinBatch: 1, RootHistory: 100, CacheTiers: DefaultCacheTiers,
+		EpochsPerMonth: 1, CacheRewardPerEpoch: Scale})
+}
+
+// funded returns a wallet holding one note of each amount, settled in the pool.
+func funded(t *testing.T, p *Pool, epoch *uint64, amounts ...uint64) *Wallet {
+	t.Helper()
+	w := wallet(t)
+	for _, a := range amounts {
+		d, err := w.Deposit(a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Submit(d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	settle(p, epoch)
+	w.Scan(p.Feed(0))
+	return w
+}
+
+func closeEpochs(p *Pool, epoch *uint64, n int) {
+	for range n {
+		*epoch++
+		p.CloseEpoch(*epoch)
+	}
+}
+
+func TestCacheLocksGrowsAndIsClaimed(t *testing.T) {
+	p := cachePool()
+	var epoch uint64
+	alice := funded(t, p, &epoch, 100*Scale)
+	lock, err := alice.Lock(10*Scale, 3, 0, p.PathAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Submit(lock); err != nil {
+		t.Fatal(err)
+	}
+	settle(p, &epoch)
+	alice.Scan(p.Feed(alice.Scanned))
+	alice.Refresh(p.Spent)
+	if alice.Balance() != 90*Scale {
+		t.Fatalf("balance after lock %d", alice.Balance())
+	}
+	mine := alice.FindCaches(p.Caches(0))
+	if len(mine) != 1 || mine[0].Amount != 10*Scale || mine[0].Matured {
+		t.Fatalf("cache: %+v", mine)
+	}
+	// Too early: the cache is still locked.
+	if early, err := alice.Claim([]OwnedCache{{Cache: Cache{ID: 0, Tag: mine[0].Tag, Matured: true, Value: mine[0].Value}, CK: mine[0].CK}}, 0); err == nil {
+		if p.Submit(early) == nil {
+			t.Fatal("cache claimed before its unlock epoch")
+		}
+	}
+	closeEpochs(p, &epoch, 3)
+	mine = alice.FindCaches(p.Caches(0))
+	if !mine[0].Matured || mine[0].Value <= 10*Scale {
+		t.Fatalf("cache did not mature or grow: %+v", mine[0])
+	}
+	// Mallory sees the public record and tries to claim it with her own key.
+	mallory := wallet(t)
+	theft, err := mallory.Claim([]OwnedCache{{Cache: mine[0].Cache, CK: mallory.SK.CacheKey(mine[0].LockNullifier)}}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Submit(theft) == nil {
+		t.Fatal("cache claimed without its key")
+	}
+	claim, err := alice.Claim(mine, Scale/10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Submit(claim); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := alice.Claim(mine, 0)
+	if p.Submit(again) == nil {
+		t.Fatal("the same cache claimed twice while the first claim was queued")
+	}
+	settle(p, &epoch)
+	alice.Scan(p.Feed(alice.Scanned))
+	if want := 90*Scale + mine[0].Value - Scale/10; alice.Balance() != want {
+		t.Fatalf("balance after claim %d, want %d", alice.Balance(), want)
+	}
+	if p.Submit(again) == nil {
+		t.Fatal("the same cache claimed twice")
+	}
+}
+
+func TestLongerCachesGrowFaster(t *testing.T) {
+	p := cachePool()
+	var epoch uint64
+	alice := funded(t, p, &epoch, 10*Scale)
+	bob := funded(t, p, &epoch, 10*Scale)
+	bob.Scan(p.Feed(0))
+	// Both caches settle in the same epoch, so they earn over exactly the same epochs.
+	for _, l := range []struct {
+		w      *Wallet
+		months int
+	}{{alice, 3}, {bob, 14}} {
+		lock, err := l.w.Lock(10*Scale, l.months, 0, p.PathAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Submit(lock); err != nil {
+			t.Fatal(err)
+		}
+	}
+	settle(p, &epoch)
+	closeEpochs(p, &epoch, 2)
+	c := p.Caches(0)
+	short, long := c[0].Value-c[0].Amount, c[1].Value-c[1].Amount
+	if c[0].Months != 3 {
+		short, long = long, short
+	}
+	if ratio := float64(long) / float64(short); ratio < 1.6 || ratio > 1.9 {
+		t.Fatalf("14-month cache earned %.2fx the 3-month one, want about 1.75x", ratio)
+	}
+}
+
+func TestLocksAreDenominationsWithoutRecipient(t *testing.T) {
+	p := cachePool()
+	var epoch uint64
+	alice := funded(t, p, &epoch, 100*Scale)
+	if _, err := alice.Lock(7*Scale, 3, 0, p.PathAt); err == nil {
+		t.Fatal("non-denomination lock built")
+	}
+	lock, _ := alice.Lock(10*Scale, 5, 0, p.PathAt)
+	if p.Submit(lock) == nil {
+		t.Fatal("lock with no such tier accepted")
 	}
 }

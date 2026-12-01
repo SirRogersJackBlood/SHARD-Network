@@ -13,6 +13,7 @@
 //! | | `M1..M32` | tree path: `[cur | sib]` or `[sib | cur]` by the position bit; `cur` is `cm`, then the previous row's output; the last output must equal the public anchor |
 //! | | `NF1..NF3` | nullifier sponge over `nk`, `cm`, position; output must equal the public nullifier |
 //! | new note | `CM1..CM4` | as above; output must equal the public commitment |
+//! | cache claim | `CLAIM` | `[ck | 4, 0..]`; output must equal the public cache tag |
 //!
 //! Registers (`nk`, `own`, `rho`, `r`, value, `cm`) are columns held constant inside a block.
 //! A running total adds each spent value and subtracts each new value at the block's first
@@ -33,7 +34,7 @@ use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
 use stwo_constraint_framework::{EvalAtRow, FrameworkComponent, FrameworkEval, ORIGINAL_TRACE_IDX};
 
 use crate::hash::{
-    position_limbs, value_limbs, Digest, TAG_NOTE, TAG_NULLIFIER, TAG_OWNER, TREE_DEPTH,
+    position_limbs, value_limbs, Digest, TAG_CACHE, TAG_NOTE, TAG_NULLIFIER, TAG_OWNER, TREE_DEPTH,
     VALUE_LIMBS, VALUE_LIMB_BITS,
 };
 use crate::poseidon2::{
@@ -62,6 +63,7 @@ enum Kind {
     Nf1,
     Nf2,
     Nf3,
+    Claim,
     Pad,
 }
 const KINDS: [Kind; 10] = [
@@ -78,10 +80,10 @@ const KINDS: [Kind; 10] = [
 ];
 
 /// Preprocessed columns, in the order the AIR first reads them.
-const PP_NAMES: [&str; 25] = [
+const PP_NAMES: [&str; 26] = [
     "k_owner", "k_cm1", "k_cm2", "k_cm3", "k_cm4", "k_m1", "k_mrest", "k_nf1", "k_nf2", "k_nf3",
     "pub_sel", "pub0", "pub1", "pub2", "pub3", "pub4", "pub5", "pub6", "pub7", "same_prev",
-    "pow_lo", "pow_hi", "vsign", "first", "last",
+    "pow_lo", "pow_hi", "vsign", "first", "last", "k_claim",
 ];
 
 fn pp_id(name: &str) -> PreProcessedColumnId {
@@ -94,6 +96,8 @@ pub struct Public {
     pub anchor: Digest,
     pub nullifiers: Vec<Digest>,
     pub commitments: Vec<Digest>,
+    /// Tags of the Blackfrost caches this transaction claims.
+    pub claims: Vec<Digest>,
     pub public_in: u64,
     /// Value leaving the pool: withdrawal plus fee.
     pub public_out: u64,
@@ -120,8 +124,8 @@ pub struct OutputWitness {
     pub r: Digest,
 }
 
-pub fn log_rows(n_in: usize, n_out: usize) -> u32 {
-    let used = (SPEND_ROWS * n_in + OUTPUT_ROWS * n_out).max(1);
+pub fn log_rows(n_in: usize, n_out: usize, n_claims: usize) -> u32 {
+    let used = (SPEND_ROWS * n_in + OUTPUT_ROWS * n_out + n_claims).max(1);
     used.next_power_of_two().ilog2().max(MIN_LOG_ROWS)
 }
 
@@ -137,7 +141,7 @@ pub fn public_delta(p: &Public) -> [M31; VALUE_LIMBS] {
 }
 
 /// Row kinds for a shape.
-fn kinds(n_in: usize, n_out: usize, n_rows: usize) -> Vec<Kind> {
+fn kinds(n_in: usize, n_out: usize, n_claims: usize, n_rows: usize) -> Vec<Kind> {
     let mut k = Vec::with_capacity(n_rows);
     for _ in 0..n_in {
         k.extend([Kind::Owner, Kind::Cm1, Kind::Cm2, Kind::Cm3, Kind::Cm4, Kind::M1]);
@@ -147,21 +151,25 @@ fn kinds(n_in: usize, n_out: usize, n_rows: usize) -> Vec<Kind> {
     for _ in 0..n_out {
         k.extend([Kind::Cm1, Kind::Cm2, Kind::Cm3, Kind::Cm4]);
     }
+    k.extend(std::iter::repeat(Kind::Claim).take(n_claims));
     k.resize(n_rows, Kind::Pad);
     k
 }
 
 /// Preprocessed columns in logical row order.
 pub fn preprocessed_columns(p: &Public) -> Vec<Vec<M31>> {
-    let (n_in, n_out) = (p.nullifiers.len(), p.commitments.len());
-    let n = 1usize << log_rows(n_in, n_out);
-    let kinds = kinds(n_in, n_out, n);
+    let (n_in, n_out, n_claims) = (p.nullifiers.len(), p.commitments.len(), p.claims.len());
+    let n = 1usize << log_rows(n_in, n_out, n_claims);
+    let kinds = kinds(n_in, n_out, n_claims, n);
     let mut cols = vec![vec![M31::zero(); n]; PP_NAMES.len()];
     let one = M31::one();
     let out_start = SPEND_ROWS * n_in;
     for (row, kind) in kinds.iter().enumerate() {
         if let Some(i) = KINDS.iter().position(|k| k == kind) {
             cols[i][row] = one;
+        }
+        if *kind == Kind::Claim {
+            cols[25][row] = one;
         }
         // Block structure.
         let (in_block, block_start) = if row < out_start {
@@ -202,14 +210,23 @@ pub fn preprocessed_columns(p: &Public) -> Vec<Vec<M31>> {
     for (k, cm) in p.commitments.iter().enumerate() {
         set_pub(out_start + OUTPUT_ROWS * k + 3, cm);
     }
+    let claim_start = out_start + OUTPUT_ROWS * n_out;
+    for (j, tag) in p.claims.iter().enumerate() {
+        set_pub(claim_start + j, tag);
+    }
     cols[23][0] = one;
     cols[24][n - 1] = one;
     cols
 }
 
 /// Main trace in logical row order. Does not check the witness; `prove` does that first.
-pub fn main_columns(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitness]) -> Vec<Vec<M31>> {
-    let n = 1usize << log_rows(spends.len(), outputs.len());
+pub fn main_columns(
+    p: &Public,
+    spends: &[SpendWitness],
+    outputs: &[OutputWitness],
+    claims: &[Digest],
+) -> Vec<Vec<M31>> {
+    let n = 1usize << log_rows(spends.len(), outputs.len(), claims.len());
     let pp = preprocessed_columns(p);
     let mut rows: Vec<Vec<M31>> = Vec::with_capacity(n);
     let z8 = [M31::zero(); 8];
@@ -289,6 +306,10 @@ pub fn main_columns(p: &Public, spends: &[SpendWitness], outputs: &[OutputWitnes
         let (cm_inputs, cm) = cm_rows(&o.owner, &o.rho, &o.r, o.value);
         let regs = Regs { nk: z8, own: o.owner, rho: o.rho, r: o.r, value: o.value, cm };
         push_block(&mut rows, &regs, cm_inputs.into_iter().map(|s| (s, z8, M31::zero())).collect());
+    }
+    for ck in claims {
+        let regs = Regs { nk: *ck, own: z8, rho: z8, r: z8, value: 0, cm: z8 };
+        push_block(&mut rows, &regs, vec![(tagged(ck, TAG_CACHE), z8, M31::zero())]);
     }
     let pad = Regs { nk: z8, own: z8, rho: z8, r: z8, value: 0, cm: z8 };
     while rows.len() < n {
@@ -418,6 +439,7 @@ impl FrameworkEval for SpendEval {
         let pubv: [E::F; 8] = std::array::from_fn(|i| pp[11 + i].clone());
         let (same_prev, pow_lo, pow_hi) = (pp[19].clone(), pp[20].clone(), pp[21].clone());
         let (vsign, first, last) = (pp[22].clone(), pp[23].clone(), pp[24].clone());
+        let k_claim = pp[25].clone();
 
         // The permutation.
         let inp: [E::F; WIDTH] = std::array::from_fn(|_| eval.next_trace_mask());
@@ -567,6 +589,11 @@ impl FrameworkEval for SpendEval {
             for i in 0..WIDTH {
                 eval.add_constraint(sel.clone() * (inp[i].clone() - target[i].clone()));
             }
+        }
+        // A claim row computes the cache tag of the key in the nk register.
+        let claim = tagged(&nk_c, TAG_CACHE);
+        for i in 0..WIDTH {
+            eval.add_constraint(k_claim.clone() * (inp[i].clone() - claim[i].clone()));
         }
         // Outputs that must match registers or public values.
         for i in 0..8 {

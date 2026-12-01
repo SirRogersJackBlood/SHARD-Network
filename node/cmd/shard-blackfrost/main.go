@@ -6,6 +6,9 @@
 //	shard-blackfrost deposit    AMOUNT                         1, 10, 100 or 1000 SHRD (devnet: not real funds)
 //	shard-blackfrost send       AMOUNT -to ADDRESS-FILE [-fee F]
 //	shard-blackfrost withdraw   AMOUNT -to 0xEVMADDRESS [-fee F]
+//	shard-blackfrost lock       AMOUNT -months 3|6|8|14 [-fee F]   lock a cache
+//	shard-blackfrost caches                                    your caches: value and unlock epoch
+//	shard-blackfrost claim      [-fee F]                       move matured caches into a private note
 //	shard-blackfrost viewing-key                               export a read-only key for an auditor
 //	shard-blackfrost stats
 //
@@ -145,6 +148,7 @@ func run() error {
 	to := fs.String("to", "", "recipient: address file (send) or EVM address (withdraw)")
 	out := fs.String("out", "blackfrost-address.json", "where to write your address")
 	feeStr := fs.String("fee", "0", "fee in SHRD")
+	months := fs.Int("months", 6, "cache lock period in months: 3, 6, 8 or 14")
 	args := parse(fs, os.Args[2:])
 	c := agent.NewClient(*api)
 
@@ -203,7 +207,48 @@ func run() error {
 			}
 		}
 		fmt.Printf("private balance: %s SHRD in %d note(s) (%d spent)\n", shrd(w.Balance()), unspent, len(w.Notes)-unspent)
-	case "deposit", "send", "withdraw":
+	case "caches", "claim":
+		if _, err := sync(c, w); err != nil {
+			return err
+		}
+		var all []blackfrost.Cache
+		if err := c.Get("/v1/blackfrost/caches?from=0", &all); err != nil {
+			return err
+		}
+		mine := w.FindCaches(all)
+		if cmd == "caches" {
+			if len(mine) == 0 {
+				fmt.Println("no caches yet; lock one with: shard-blackfrost lock 10 -months 6")
+			}
+			for _, k := range mine {
+				state := fmt.Sprintf("locked until epoch %d", k.UnlockEpoch)
+				switch {
+				case k.Claimed:
+					state = "claimed"
+				case k.Matured:
+					state = "ready to claim"
+				}
+				fmt.Printf("cache %d: %s SHRD locked for %d months, now %s SHRD, %s\n",
+					k.ID, shrd(k.Amount), k.Months, shrd(k.Value), state)
+			}
+			fmt.Println("devnet: cache rewards are a stand-in for the Glacier rule, not real SHRD")
+			return nil
+		}
+		var ready []blackfrost.OwnedCache
+		for _, k := range mine {
+			if k.Matured && !k.Claimed && len(ready) < 4 {
+				ready = append(ready, k)
+			}
+		}
+		if len(ready) == 0 {
+			return errors.New("no matured caches to claim yet (see: shard-blackfrost caches)")
+		}
+		tx, err := w.Claim(ready, fee)
+		if err != nil {
+			return err
+		}
+		return submit(c, tx)
+	case "deposit", "send", "withdraw", "lock":
 		if len(args) != 1 {
 			return fmt.Errorf("usage: shard-blackfrost %s AMOUNT ...", cmd)
 		}
@@ -239,6 +284,12 @@ func run() error {
 				return serr
 			}
 			tx, err = w.Withdraw(amt, *to, fee, paths)
+		case "lock":
+			paths, serr := sync(c, w)
+			if serr != nil {
+				return serr
+			}
+			tx, err = w.Lock(amt, *months, fee, paths)
 		}
 		if err != nil {
 			return err

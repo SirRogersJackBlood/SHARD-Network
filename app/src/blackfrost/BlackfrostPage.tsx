@@ -12,6 +12,14 @@ export interface BlackfrostEpoch {
   bundle_manifest_id?: string;
 }
 
+export interface CacheTier {
+  months: number;
+  weight_pct: number;
+  index: string; // growth index since launch, "1.000000" at the start
+  locked: number;
+  caches: number;
+}
+
 export interface BlackfrostStats {
   pool: {
     notes: number;
@@ -22,6 +30,8 @@ export interface BlackfrostStats {
     denominations: number[];
     root: string;
     last_epochs: BlackfrostEpoch[];
+    cache_tiers?: CacheTier[];
+    cache_rewards?: number;
   };
   epoch: number;
   epoch_ends_at: string;
@@ -41,6 +51,13 @@ export const DEMO_STATS: BlackfrostStats = {
       { epoch: 4318, held: false, applied: 9, notes_added: 15, withdrawals: [{ recipient: "0x…", amount: 100e9 }, { recipient: "0x…", amount: 1e9 }], bundle_manifest_id: "c07e5d2a9b18f4e6a3d2" },
       { epoch: 4319, held: true, applied: 0, notes_added: 0 },
     ],
+    cache_tiers: [
+      { months: 3, weight_pct: 100, index: "1.018402", locked: 2_140e9, caches: 61 },
+      { months: 6, weight_pct: 125, index: "1.023017", locked: 5_610e9, caches: 142 },
+      { months: 8, weight_pct: 140, index: "1.025771", locked: 1_920e9, caches: 37 },
+      { months: 14, weight_pct: 175, index: "1.032226", locked: 7_300e9, caches: 88 },
+    ],
+    cache_rewards: 312e9,
   },
   epoch: 4320,
   epoch_ends_at: new Date(now + 23_000).toISOString(),
@@ -132,11 +149,14 @@ shard-blackfrost deposit 100
 shard-blackfrost address -out my-address.json
 shard-blackfrost send 42.5 -to their-address.json
 shard-blackfrost withdraw 10 -to 0xYourPublicAddress
+shard-blackfrost lock 10 -months 6
+shard-blackfrost caches
+shard-blackfrost claim
 shard-blackfrost viewing-key`}</pre>
             </>
           )}
           <div className="actions">
-            {["Deposit", "Send privately", "Withdraw", "Export viewing key"].map((a) => (
+            {["Deposit", "Send privately", "Withdraw", "Lock a cache", "Export viewing key"].map((a) => (
               <button key={a} disabled title="Opens with the testnet browser wallet">{a}</button>
             ))}
           </div>
@@ -173,6 +193,8 @@ function PoolPanels({ stats }: { stats: BlackfrostStats }) {
         </div>
       </section>
 
+      <CachePanel stats={stats} />
+
       <section className="panel panel-wide">
         <h3>Recent settlements</h3>
         {settled.length === 0 && epochs.length === 0 ? <p className="muted">No epochs settled yet.</p> : (
@@ -200,6 +222,42 @@ function PoolPanels({ stats }: { stats: BlackfrostStats }) {
   );
 }
 
+function CachePanel({ stats }: { stats: BlackfrostStats }) {
+  const tiers = stats.pool.cache_tiers ?? [];
+  if (tiers.length === 0) return null;
+  const growth = (index: string) => {
+    const g = (Number(index) - 1) * 100;
+    return g === 0 ? "none yet" : `+${g.toFixed(2)}%`;
+  };
+  return (
+    <section className="panel panel-wide">
+      <h3>Caches</h3>
+      <p className="muted small">Lock one fixed amount for 3, 6, 8 or 14 months. Locked SHRD backs the network and each
+        epoch caches share its rewards; longer locks count for more. Each tier's growth index rises as rewards arrive, and
+        a cache is worth its share of that growth when it unlocks. The figures below are history, not a forecast.</p>
+      <div className="table-wrap">
+        <table className="data">
+          <thead><tr><th>Lock period</th><th className="num">Weight</th><th className="num">Growth since launch</th>
+            <th className="num">Locked now</th><th className="num">Caches</th></tr></thead>
+          <tbody>
+            {tiers.map((t) => (
+              <tr key={t.months}>
+                <td>{t.months} months</td>
+                <td className="num">{(t.weight_pct / 100).toFixed(2)}×</td>
+                <td className="num">{growth(t.index)}</td>
+                <td className="num">{shrd(t.locked, stats.scale)} SHRD</td>
+                <td className="num">{fmt.format(t.caches)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">Devnet: cache rewards are a stand-in for the Glacier rule's payouts and are not real
+        SHRD. A cache's amount, period and unlock epoch are public; its owner is a one-time tag, not an address.</p>
+    </section>
+  );
+}
+
 function DemoWallet() {
   const notes = [
     { value: "42.5", status: "unspent", epoch: 4318 },
@@ -209,6 +267,7 @@ function DemoWallet() {
   return (
     <>
       <p className="reserve-balance">52.5 <span>SHRD private balance</span></p>
+      <p className="muted small">Plus one cache: 10 SHRD locked for 6 months, now 10.23 SHRD, unlocks in epoch 4,512.</p>
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th className="num">Amount</th><th>Status</th><th>Received in epoch</th></tr></thead>

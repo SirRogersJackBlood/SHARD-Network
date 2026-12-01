@@ -21,6 +21,7 @@ precision is lost. Times are ISO 8601 UTC. Node IDs are the first 16 hex charact
 | `GET /v1/nodes/{id}/events?limit=N` | Quotes missed, tier changes, challenges failed, slashing |
 | `GET /v1/blackfrost/stats` | Blackfrost Reserve pool figures: notes, spent markers, queue, recent settlements ({doc}`private-transfers`) |
 | `GET /v1/blackfrost/feed?from=N`, `GET /v1/blackfrost/nullifiers?from=N` | The full public note feed and nullifier list, for wallets to scan locally |
+| `GET /v1/blackfrost/caches?from=N` | Every cache record: tag, amount, lock period, unlock epoch, value, status ({doc}`caches`) |
 
 ## Shapes
 

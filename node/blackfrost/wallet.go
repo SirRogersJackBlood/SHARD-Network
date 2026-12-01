@@ -2,6 +2,7 @@ package blackfrost
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 )
 
@@ -75,6 +76,7 @@ type pending struct {
 	tx      Tx
 	spends  []SpendWitness
 	outputs []OutputWitness
+	claims  []ClaimWitness
 }
 
 func (b *pending) addOutput(value uint64, to Address) error {
@@ -96,7 +98,10 @@ func (w *Wallet) finish(b *pending) (Tx, error) {
 	if w.Prover == nil {
 		return Tx{}, errors.New("wallet has no prover")
 	}
-	req := ProveRequest{Statement: b.tx.Statement(), Spends: b.spends, Outputs: b.outputs}
+	req := ProveRequest{Statement: b.tx.Statement(), Spends: b.spends, Outputs: b.outputs, Claims: b.claims}
+	if req.Claims == nil {
+		req.Claims = []ClaimWitness{}
+	}
 	if req.Spends == nil {
 		req.Spends = []SpendWitness{}
 	}
@@ -215,6 +220,78 @@ func (w *Wallet) Withdraw(amount uint64, recipient string, fee uint64, paths pat
 		if err := b.addOutput(change, w.VK.Address()); err != nil {
 			return Tx{}, err
 		}
+	}
+	return w.finish(b)
+}
+
+// Lock builds a transaction that moves one denomination from this wallet's notes into a cache
+// locked for the given number of months.
+func (w *Wallet) Lock(amount uint64, months int, fee uint64, paths pathFn) (Tx, error) {
+	if !isDenomination(amount) {
+		return Tx{}, errors.New("a cache holds exactly 1, 10, 100 or 1000 SHRD")
+	}
+	b := &pending{tx: Tx{PublicOut: amount, Fee: fee}}
+	change, err := w.spend(b, amount, fee, paths)
+	if err != nil {
+		return Tx{}, err
+	}
+	// The cache key comes from the first nullifier, so the wallet can always find it again.
+	ck := w.SK.CacheKey(b.tx.Inputs[0].Nullifier)
+	b.tx.Lock = &LockRequest{Months: months, Tag: CacheTag(ck)}
+	if change > 0 {
+		if err := b.addOutput(change, w.VK.Address()); err != nil {
+			return Tx{}, err
+		}
+	}
+	return w.finish(b)
+}
+
+// OwnedCache is a cache this wallet can claim.
+type OwnedCache struct {
+	Cache
+	CK [32]byte `json:"-"`
+}
+
+// FindCaches picks this wallet's caches out of the public list: each one's lock nullifier is a
+// nullifier of a note this wallet spent, and its tag matches the key derived from it.
+func (w *Wallet) FindCaches(all []Cache) []OwnedCache {
+	mine := map[[32]byte]bool{}
+	for _, n := range w.Notes {
+		mine[n.NF] = true
+	}
+	var out []OwnedCache
+	for _, c := range all {
+		if !mine[c.LockNullifier] {
+			continue
+		}
+		if ck := w.SK.CacheKey(c.LockNullifier); CacheTag(ck) == c.Tag {
+			out = append(out, OwnedCache{Cache: c, CK: ck})
+		}
+	}
+	return out
+}
+
+// Claim builds a transaction that moves matured caches (up to 4) into one new private note.
+func (w *Wallet) Claim(caches []OwnedCache, fee uint64) (Tx, error) {
+	if len(caches) == 0 || len(caches) > 4 {
+		return Tx{}, errors.New("claim 1 to 4 caches at a time")
+	}
+	b := &pending{tx: Tx{Fee: fee}}
+	var total uint64
+	for _, c := range caches {
+		if !c.Matured || c.Claimed {
+			return Tx{}, fmt.Errorf("cache %d is not ready to claim", c.ID)
+		}
+		total += c.Value
+		b.tx.Claims = append(b.tx.Claims, ClaimRequest{Cache: c.ID, Tag: c.Tag})
+		b.claims = append(b.claims, ClaimWitness{CK: hx(c.CK)})
+	}
+	if fee >= total {
+		return Tx{}, errors.New("fee is larger than the caches' value")
+	}
+	b.tx.PublicIn = total
+	if err := b.addOutput(total-fee, w.VK.Address()); err != nil {
+		return Tx{}, err
 	}
 	return w.finish(b)
 }

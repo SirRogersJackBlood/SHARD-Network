@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Supply policy, simulated · SHARD</title>
-  <meta name="description" content="Three rules for SHARD fees and new SHRD, run month by month for ten years. Change the assumptions and see what each rule does. A model, not a forecast.">
+  <meta name="description" content="Four rules for SHARD fees and new SHRD, run month by month for ten years. Change the assumptions and see what each rule does. A model, not a forecast.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -28,7 +28,7 @@
     <div class="pool-hero-copy">
       <p class="kicker">Token design</p>
       <h1 id="econ-title">Supply policy, simulated</h1>
-      <p class="lede">How should a network handle its fees and its new tokens? We ran three rules month by month for ten years, under quiet, steady and booming demand. Here is what we found, and a model you can run yourself.</p>
+      <p class="lede">How should a network handle its fees and its new tokens? We ran four rules month by month for ten years, under quiet, steady, booming and boom-and-bust demand. Here is what we found, and a model you can run yourself.</p>
     </div>
   </section>
 
@@ -36,12 +36,12 @@
     <p class="pool-banner" role="note">A model of rules under assumed demand, not a forecast. No SHRD exists, the model has no price in it, and nothing on this page is an offer.</p>
 
     <section aria-labelledby="rules-title">
-      <h2 id="rules-title" class="pool-h2">Three rules for fees and new SHRD</h2>
+      <h2 id="rules-title" class="pool-h2">Four rules for fees and new SHRD</h2>
       <p class="econ-intro">Every rule shares the same fixed limits: at most 1 billion SHRD ever, 600 million at genesis, and new SHRD only from a 400 million headroom under a yearly cap that shrinks by 15% each year. Nodes are paid a reward budget from fees first; new SHRD only tops up the gap.</p>
       <div class="rule-cards">
         <article class="rule-card">
-          <p class="rule-name"><span class="key" style="--c:#3987e5"></span>Flat 20% burn</p>
-          <p>The current draft. A fixed fifth of every fee is destroyed; the rest pays nodes, topped up with new SHRD when it falls short.</p>
+          <p class="rule-name"><span class="key key-dash" style="--c:#9a988f"></span>Flat 20% burn</p>
+          <p>The old draft, drawn as a grey dashed baseline. A fixed fifth of every fee is destroyed; the rest pays nodes, topped up with new SHRD when it falls short.</p>
         </article>
         <article class="rule-card">
           <p class="rule-name"><span class="key" style="--c:#d95926"></span>Surplus to stake</p>
@@ -50,6 +50,10 @@
         <article class="rule-card">
           <p class="rule-name"><span class="key" style="--c:#199e70"></span>Glacier rule</p>
           <p>One dial moves the reward budget to steer how much SHRD is locked. The other decides how much surplus to burn, saving the rest in the Snowpack for lean months. Named for how a glacier works: snow builds up in good seasons and melts in dry ones.</p>
+        </article>
+        <article class="rule-card">
+          <p class="rule-name"><span class="key" style="--c:#3987e5"></span>Snowpack hybrid</p>
+          <p>Surplus to stake plus the Snowpack, without the dials: a fixed budget and no burn. Good months fill the Snowpack first, and it pays for lean months before any new SHRD is minted.</p>
         </article>
       </div>
     </section>
@@ -74,6 +78,11 @@
           <p>In a long boom the flat burn shrinks supply to <strong id="f3-flat10">…</strong> in ten years and keeps going: after a century only <strong id="f3-flat100">…</strong> would be left, and new SHRD is minted again as fees shrink with it. The Glacier rule burns only when supply grows faster than its target, so supply holds near <strong id="f3-two100">…</strong>; the surplus fills the Snowpack, then goes to stake, and the locked share rises to <strong id="f3-lock">…</strong>.</p>
         </article>
         <article class="finding">
+          <p class="finding-num" id="f5-num">…</p>
+          <h3>The Snowpack pays for the slumps</h3>
+          <p>With boom-and-bust demand, the Snowpack hybrid minted <strong id="f5-less">…</strong> less SHRD than surplus to stake over ten years, and <strong id="f5-glacier">…</strong> less than the Glacier rule. Over a century it stops minting for good in year <strong id="f5-hybrid-stop">…</strong>, while surplus to stake keeps minting in slumps until year <strong id="f5-surplus-stop">…</strong>. With demand that only grows, the two behave the same: the Snowpack is never needed.</p>
+        </article>
+        <article class="finding">
           <p class="finding-num" id="f4-num">…</p>
           <h3>A treasury share pays for the work</h3>
           <p>A 10% treasury share of fees raises <strong id="f4-quiet">…</strong>, <strong id="f4-steady">…</strong> or <strong id="f4-boom">…</strong> SHRD over ten years in the quiet, steady and boom scenarios, spent by governance with public reporting. The flat-burn draft has no treasury share.</p>
@@ -89,7 +98,7 @@
 
     <section aria-labelledby="cache-title">
       <h2 id="cache-title" class="pool-h2">One cache, worked through</h2>
-      <p class="econ-intro">An example of how the Glacier rule treats one cache. It is an illustration of the rules under assumed demand, not a forecast: amounts are in SHRD, and nothing here says what SHRD will be worth.</p>
+      <p class="econ-intro">An example of how a rule treats one cache, starting with the Glacier rule. It is an illustration of the rules under assumed demand, not a forecast: amounts are in SHRD, and nothing here says what SHRD will be worth.</p>
       <div class="econ-controls cache-controls" role="group" aria-label="Cache example">
         <label class="cache-amount">Amount locked
           <input type="number" id="cache-amount" min="1" max="10000000" step="1" value="1000" inputmode="numeric">
@@ -98,6 +107,9 @@
           <p class="control-label" id="tier-label">Lock period</p>
           <div class="seg" role="radiogroup" aria-labelledby="tier-label" id="cache-tiers"></div>
         </div>
+        <label class="cache-amount">Rule
+          <select id="cache-rule"></select>
+        </label>
         <label class="cache-amount">Locked at the start of
           <select id="cache-start"></select>
         </label>
@@ -160,7 +172,7 @@
         </article>
         <article class="rule-card">
           <p class="rule-name">The Snowpack</p>
-          <p>Surplus that is not burned is saved, up to one year of the starting budget. In lean months the Snowpack melts first: it pays nodes before any new SHRD is minted. Only overflow beyond the cap goes straight to stake.</p>
+          <p>Surplus that is not burned is saved, up to one year of the starting budget. In lean months the Snowpack melts first: it pays nodes before any new SHRD is minted. Only overflow beyond the cap goes straight to stake. The Snowpack hybrid uses the same Snowpack without the two dials.</p>
           <p class="formula">Snowpack ≤ 1 × starting budget</p>
         </article>
       </div>
@@ -171,7 +183,7 @@
       <ul>
         <li><strong>No price.</strong> Fees and rewards are counted in SHRD. A price would need an outside data feed, which can be manipulated, and the rules must never target one.</li>
         <li><strong>Holder behaviour is assumed.</strong> The share of SHRD people choose to lock follows a simple curve: more reward per locked SHRD, more locking, up to 70% of supply, adjusting over about eight months. Real behaviour will differ.</li>
-        <li><strong>Demand is assumed.</strong> Yearly fees follow an S-curve from their year-one level toward a mature level. The three scenarios are illustrations, not predictions.</li>
+        <li><strong>Demand is assumed.</strong> Yearly fees follow an S-curve from their year-one level toward a mature level, with optional four-year downturns, and scale with supply. The scenarios are illustrations, not predictions.</li>
         <li><strong>Left out:</strong> slashing, fee pricing, how rewards split between operators and caches, and changes by governance. Every parameter is a draft, pending legal review.</li>
         <li><strong>Open source.</strong> The model is one file, <code>site/economics-model.js</code>, tested in Node with <code>node --test tools/economics/model.test.mjs</code>. See <a href="docs/token.html">the SHRD token</a> and <a href="docs/node-incentives.html">node incentives</a> for the full design.</li>
       </ul>

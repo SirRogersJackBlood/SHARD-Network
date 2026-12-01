@@ -15,9 +15,11 @@ export const CAP_DECLINE = 0.85;
 /** Demand scenarios: yearly fees grow along an S-curve from `fees_y1` toward `fees_mature`
  *  (both measured at genesis supply; fees scale with supply as it changes). */
 export const SCENARIOS = {
-  quiet: { label: "Quiet", fees_y1: 1_000_000, fees_mature: 15_000_000, adoption: 0.35 },
-  steady: { label: "Steady", fees_y1: 3_000_000, fees_mature: 60_000_000, adoption: 0.6 },
-  boom: { label: "Boom", fees_y1: 5_000_000, fees_mature: 150_000_000, adoption: 0.9 },
+  quiet: { label: "Quiet", fees_y1: 1_000_000, fees_mature: 15_000_000, adoption: 0.35, cycle_depth: 0 },
+  steady: { label: "Steady", fees_y1: 3_000_000, fees_mature: 60_000_000, adoption: 0.6, cycle_depth: 0 },
+  boom: { label: "Boom", fees_y1: 5_000_000, fees_mature: 150_000_000, adoption: 0.9, cycle_depth: 0 },
+  // Growth with slumps: every 4 years fees dip to 40% of their trend, then recover.
+  bust: { label: "Boom and bust", fees_y1: 5_000_000, fees_mature: 90_000_000, adoption: 0.8, cycle_depth: 0.6 },
 };
 
 export const DEFAULTS = {
@@ -25,6 +27,8 @@ export const DEFAULTS = {
   ...SCENARIOS.steady,
   budget: 40_000_000, // yearly reward budget B for nodes and the stake behind them
   use_cap: true, // apply the declining yearly issuance cap (false: only the headroom limits issuance)
+  cycle_depth: 0, // downturns: fees dip to (1 - depth) of their trend at the bottom of each cycle
+  cycle_years: 4, // length of one boom-and-bust cycle
   treasury_share: 0.1, // protocol fee to the treasury (options 2 and 3)
   flat_burn: 0.2, // the current draft burns this share of every fee (option 1)
   lock_target: 0.5, // Glacier: share of supply the budget steers toward
@@ -45,14 +49,19 @@ export const POLICIES = {
   flat: { label: "Flat 20% burn", note: "Current draft: a fixed share of every fee is burned" },
   surplus: { label: "Surplus to stake", note: "Option 2: no burn; fees beyond the budget go to nodes and caches" },
   glacier: { label: "Glacier rule", note: "Budget steers the lock ratio; surplus is burned or saved in the Snowpack to steer supply growth" },
+  hybrid: { label: "Snowpack hybrid", note: "Surplus to stake plus the Snowpack: a fixed budget, no burn; good months fill the Snowpack first" },
 };
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
-/** Yearly fee rate at time t (years), on an S-curve between the year-1 and mature levels. */
+/** Yearly fee rate at time t (years): an S-curve between the year-1 and mature levels, dipping
+ *  in a repeating cycle when `cycle_depth` is above zero. */
 export function feeRate(p, t) {
   const k = p.fees_mature / p.fees_y1 - 1;
-  return p.fees_mature / (1 + k * Math.exp(-p.adoption * t));
+  const trend = p.fees_mature / (1 + k * Math.exp(-p.adoption * t));
+  const depth = p.cycle_depth ?? 0;
+  const years = p.cycle_years ?? 4;
+  return trend * (1 - (depth * (1 - Math.cos((2 * Math.PI * t) / years))) / 2);
 }
 
 /** Simulate one policy. Returns monthly rows and yearly totals. */
@@ -102,15 +111,18 @@ export function simulate(params, policy) {
         issued = clamp(target - pool - fromFund, 0, capLeft);
         rewards = pool + fromFund + issued;
       } else {
-        // Busy month: part of the surplus is burned, the rest saved; only overflow goes to stake.
+        // Busy month: the Glacier rule may burn part of the surplus; the rest (all of it, for the
+        // hybrid) is saved in the Snowpack, and only overflow beyond its cap goes to stake.
         const surplus = pool - target;
-        const back = Math.max(0, history.length - 13);
-        const span = (history.length - 1 - back) / 12 || 1 / 12;
-        const growth = (supply / history[back] - 1) / span; // trailing yearly net growth
-        // The floor tightens policy as headroom is used, but only while supply is still growing:
-        // forcing burns on a shrinking supply would be a deflation spiral.
-        const floor = growth > p.growth_target ? p.burn_floor_from_headroom * (1 - headroom / HEADROOM) : 0;
-        burnShare = clamp(p.burn_base + p.burn_speed * (growth - p.growth_target), floor, 1);
+        if (policy === "glacier") {
+          const back = Math.max(0, history.length - 13);
+          const span = (history.length - 1 - back) / 12 || 1 / 12;
+          const growth = (supply / history[back] - 1) / span; // trailing yearly net growth
+          // The floor tightens policy as headroom is used, but only while supply is still growing:
+          // forcing burns on a shrinking supply would be a deflation spiral.
+          const floor = growth > p.growth_target ? p.burn_floor_from_headroom * (1 - headroom / HEADROOM) : 0;
+          burnShare = clamp(p.burn_base + p.burn_speed * (growth - p.growth_target), floor, 1);
+        }
         burned = burnShare * surplus;
         toFund = clamp(p.fund_cap_years * p.budget - fund, 0, surplus - burned);
         rewards = target + (surplus - burned - toFund);

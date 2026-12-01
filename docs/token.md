@@ -74,8 +74,9 @@ described on {doc}`built-to-last`.
 - **Under review: whether to burn a fixed share at all.** A
   [supply-policy simulation](https://sirrogersjackblood.github.io/SHARD-Network/economics.html) shows that while issuance tops up node
   rewards, a fixed burn lowers nothing: every SHRD burned is minted again, so its only effect is
-  to use up headroom faster. It compares three rules (the flat burn, no burn with the surplus
-  paid to stake, and the Glacier rule) under quiet, steady and booming demand. The model is
+  to use up headroom faster. It compares four rules (the flat burn, no burn with the surplus
+  paid to stake, the Glacier rule, and a Snowpack hybrid without the dials) under quiet, steady,
+  booming and boom-and-bust demand. The model is
   `site/economics-model.js`, tested with `node --test tools/economics/model.test.mjs`.
 - **Preferred: the Glacier rule.** Chosen as the direction on 1 December 2026, with its numbers
   still open. One dial moves the reward budget toward a target share of SHRD locked in operator
@@ -83,7 +84,8 @@ described on {doc}`built-to-last`.
   grown faster than its target. Surplus that is not burned builds the **Snowpack**, a savings
   pot capped at one year of the starting budget, which pays rewards in lean months before any
   new SHRD is minted. Named for how a glacier works: snow builds up in good seasons and melts in
-  dry ones.
+  dry ones. A Snowpack hybrid without the dials was also compared: it mints the least through
+  downturns, but it cannot steer how much SHRD is locked, so the Glacier rule was kept.
 - **Pricing.** Whether the fee per gas unit is a simple minimum or adjusts with demand is open.
 
 ## Genesis allocation

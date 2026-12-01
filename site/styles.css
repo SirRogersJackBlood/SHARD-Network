@@ -212,7 +212,8 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .econ-intro { color: var(--muted); max-width: 820px; margin: -4px 0 24px; }
 .econ-h3 { font: 600 24px var(--serif); margin: 40px 0 14px; }
 .key { display: inline-block; width: 16px; height: 2px; border-radius: 1px; background: var(--c); vertical-align: middle; margin-right: 8px; flex: none; }
-.rule-cards, .dials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.rule-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.dials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .rule-card { background: var(--bg-2); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; padding: 20px 22px; }
 .rule-card p { margin: 0 0 10px; color: var(--muted); font-size: 16px; line-height: 1.6; }
 .rule-card .rule-name { color: var(--ink); font-weight: 800; font-size: 17px; display: flex; align-items: center; }
@@ -292,3 +293,5 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 700px) { .cache-notes { grid-template-columns: 1fr; } }
 .seg button { white-space: nowrap; }
 @media (max-width: 560px) { .seg button { padding: 9px 10px; } }
+.key-dash { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
+.finding:last-child:nth-child(odd) { grid-column: 1 / -1; }

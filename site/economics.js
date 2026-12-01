@@ -4,9 +4,18 @@ import {
   CACHE_TIERS, CAP_DECLINE, cacheExample, DEFAULTS, GENESIS_SUPPLY, HEADROOM, MAX_SUPPLY, POLICIES, SCENARIOS, compare, findings, simulate,
 } from "./economics-model.js";
 
-// Categorical slots 1-3 (dark steps), validated on the page surface #0E2430.
-const COLORS = { flat: "#3987e5", surplus: "#d95926", glacier: "#199e70" };
-const ORDER = ["flat", "surplus", "glacier"];
+// The three candidate rules take categorical slots 1-3 (dark steps), validated all-pairs on the
+// page surface #0E2430. No fourth hue passes all-pairs, so the old flat-burn draft is drawn as a
+// grey dashed baseline (5.5:1 on the surface) instead of a fourth color.
+const COLORS = { flat: "#9a988f", surplus: "#d95926", glacier: "#199e70", hybrid: "#3987e5" };
+const DASHED = new Set(["flat"]);
+const ORDER = ["flat", "surplus", "glacier", "hybrid"];
+const scenarioParams = (sc) => Object.fromEntries(Object.entries(sc).filter(([k]) => k !== "label"));
+const keyEl = (k) => {
+  const key = el("span", { class: DASHED.has(k) ? "key key-dash" : "key" });
+  key.style.setProperty("--c", COLORS[k]);
+  return key;
+};
 const SURFACE = "#0E2430";
 const SVGNS = "http://www.w3.org/2000/svg";
 
@@ -21,6 +30,7 @@ const SLIDERS = [
   { key: "adoption", label: "Adoption speed", min: 0.2, max: 1.5, step: 0.05, fmt: (v) => (v < 0.5 ? "Slow" : v < 0.9 ? "Medium" : "Fast") },
   { key: "budget", label: "Reward budget", min: 10e6, max: 100e6, step: 5e6, fmt: (v) => `${fmtM(v)}/yr` },
   { key: "lock_target", label: "Locked-share target", min: 0.2, max: 0.7, step: 0.05, fmt: fmtPct },
+  { key: "cycle_depth", label: "Downturn depth", min: 0, max: 0.8, step: 0.05, fmt: (v) => (v === 0 ? "None" : `−${Math.round(100 * v)}%`) },
   { key: "treasury_share", label: "Treasury share of fees", min: 0, max: 0.2, step: 0.01, fmt: (v) => `${Math.round(100 * v)}%` },
 ];
 
@@ -56,6 +66,17 @@ function fillFindings() {
   set("f4-quiet", fmtM(f.quiet.treasury.surplus));
   set("f4-steady", fmtM(f.steady.treasury.surplus));
   set("f4-boom", fmtM(f.boom.treasury.surplus));
+  const bust = f.bust;
+  const lastMint = (k) => {
+    const months = simulate({ ...SCENARIOS.bust, years: 100 }, k).months;
+    for (let i = months.length - 1; i >= 0; i--) if (months[i].issued > 1) return months[i].month / 12;
+    return 0;
+  };
+  set("f5-num", `−${fmtM(bust.issued.surplus - bust.issued.hybrid)}`);
+  set("f5-less", fmtM(bust.issued.surplus - bust.issued.hybrid));
+  set("f5-hybrid-stop", lastMint("hybrid").toFixed(1));
+  set("f5-surplus-stop", lastMint("surplus").toFixed(1));
+  set("f5-glacier", fmtM(bust.issued.glacier - bust.issued.hybrid));
 }
 
 // ---------- Headroom runway (default assumptions, a century) ----------
@@ -87,9 +108,7 @@ function fillRunway() {
       const tr = el("tr");
       tr.append(el("td", {}, sc.label));
       const rule = el("td");
-      const key = el("span", { class: "key" });
-      key.style.setProperty("--c", COLORS[k]);
-      rule.append(key, document.createTextNode(POLICIES[k].label));
+      rule.append(keyEl(k), document.createTextNode(POLICIES[k].label));
       tr.append(rule);
       tr.append(el("td", { class: "num" }, when(half)));
       tr.append(el("td", { class: "num" }, when(ninety)));
@@ -104,6 +123,7 @@ function fillRunway() {
 // ---------- One cache, worked through ----------
 
 let cacheTier = CACHE_TIERS[1];
+let cacheRule = "glacier";
 
 function buildCache() {
   const seg = document.getElementById("cache-tiers");
@@ -116,6 +136,9 @@ function buildCache() {
     });
     seg.append(b);
   }
+  const rule = document.getElementById("cache-rule");
+  for (const k of ["glacier", "hybrid", "surplus"]) rule.append(el("option", { value: k }, POLICIES[k].label));
+  rule.addEventListener("change", () => { cacheRule = rule.value; renderCache(); });
   const start = document.getElementById("cache-start");
   for (let y = 2; y <= 6; y++) start.append(el("option", { value: String((y - 1) * 12) }, `year ${y}`));
   start.value = "24";
@@ -137,8 +160,8 @@ function renderCache() {
   const n = (x) => x.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const change = (ratio) => `${ratio >= 1 ? "+" : "−"}${Math.abs(100 * (ratio - 1)).toFixed(1)}%`;
   for (const [k, sc] of Object.entries(SCENARIOS)) {
-    const p = { ...params, fees_y1: sc.fees_y1, fees_mature: sc.fees_mature, adoption: sc.adoption };
-    const r = cacheExample(p, "glacier", { amount, months: cacheTier.months, weight: cacheTier.weight, start_month: start });
+    const p = { ...params, ...scenarioParams(sc) };
+    const r = cacheExample(p, cacheRule, { amount, months: cacheTier.months, weight: cacheTier.weight, start_month: start });
     const tr = el("tr");
     tr.append(el("td", {}, sc.label));
     tr.append(el("td", { class: "num" }, `${n(r.cache)} SHRD`));
@@ -156,7 +179,7 @@ function buildControls() {
   for (const [key, sc] of Object.entries(SCENARIOS)) {
     const b = el("button", { type: "button", role: "radio", "data-scenario": key }, sc.label);
     b.addEventListener("click", () => {
-      params = { ...params, fees_y1: sc.fees_y1, fees_mature: sc.fees_mature, adoption: sc.adoption };
+      params = { ...params, ...scenarioParams(sc) };
       syncControls();
       render();
     });
@@ -193,7 +216,7 @@ function syncControls() {
   }
   for (const b of document.querySelectorAll("#scenarios button")) {
     const sc = SCENARIOS[b.dataset.scenario];
-    const on = sc.fees_y1 === get("fees_y1") && sc.fees_mature === get("fees_mature") && sc.adoption === get("adoption");
+    const on = Object.entries(scenarioParams(sc)).every(([k, v]) => get(k) === v);
     b.setAttribute("aria-checked", String(on));
   }
 }
@@ -217,9 +240,7 @@ function drawLegend(card) {
   legend.textContent = "";
   for (const k of ORDER) {
     const item = el("span", { class: "legend-item" });
-    const key = el("span", { class: "key" });
-    key.style.setProperty("--c", COLORS[k]);
-    item.append(key, document.createTextNode(POLICIES[k].label));
+    item.append(keyEl(k), document.createTextNode(POLICIES[k].label));
     legend.append(item);
   }
 }
@@ -253,18 +274,27 @@ function lineChart(host, { results, field, fmt, axisFmt, domain, refs = [] }) {
   // Reference lines.
   for (const r of refs) {
     svg.append(el("svg:line", { x1: m.l, x2: W - m.r, y1: y(r.value), y2: y(r.value), class: "ref" }));
-    svg.append(el("svg:text", { x: m.l + 6, y: y(r.value) - 6, class: "ref-label" }, r.label));
+    const ly = y(r.value) - 6 < 14 ? y(r.value) + 16 : y(r.value) - 6; // below the line near the top
+    svg.append(el("svg:text", { x: m.l + 6, y: ly, class: "ref-label" }, r.label));
   }
   // Lines.
   for (const k of ORDER) {
     const d = values[k].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-    svg.append(el("svg:path", { d, class: "series", stroke: COLORS[k] }));
+    const attrs = { d, class: "series", stroke: COLORS[k] };
+    if (DASHED.has(k)) attrs["stroke-dasharray"] = "6 5";
+    svg.append(el("svg:path", attrs));
   }
   // End labels, pushed apart with leader lines when they would collide.
   if (!narrow) {
     const ends = ORDER.map((k) => ({ k, y: y(values[k][n - 1]), v: values[k][n - 1] })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, (ends[i - 1].ly ?? ends[i - 1].y) + 38);
-    ends[0].ly = ends[0].ly ?? ends[0].y;
+    // Push labels apart top-down, then back up if the last one runs past the plot.
+    const gap = 38;
+    ends.forEach((e, i) => { e.ly = i ? Math.max(e.y, ends[i - 1].ly + gap) : e.y; });
+    const over = ends.at(-1).ly - (H - m.b - 18);
+    if (over > 0) {
+      ends.at(-1).ly -= over;
+      for (let i = ends.length - 2; i >= 0; i--) ends[i].ly = Math.min(ends[i].ly, ends[i + 1].ly - gap);
+    }
     for (const e of ends) {
       const tx = W - m.r + 14;
       if (Math.abs(e.ly - e.y) > 1) svg.append(el("svg:line", { x1: W - m.r + 4, y1: e.y, x2: tx - 3, y2: e.ly, class: "leader" }));
@@ -297,9 +327,7 @@ function lineChart(host, { results, field, fmt, axisFmt, domain, refs = [] }) {
     tip.append(el("p", { class: "tip-head" }, `Year ${yr}, month ${mo}`));
     for (const k of [...ORDER].sort((a, b) => values[b][idx] - values[a][idx])) {
       const row = el("p", { class: "tip-row" });
-      const key = el("span", { class: "key" });
-      key.style.setProperty("--c", COLORS[k]);
-      row.append(key, el("strong", {}, fmt(values[k][idx])), el("span", {}, POLICIES[k].label));
+      row.append(keyEl(k), el("strong", {}, fmt(values[k][idx])), el("span", {}, POLICIES[k].label));
       tip.append(row);
     }
     tip.hidden = false;
@@ -356,15 +384,13 @@ function summaryTable(results) {
     ["Share of supply locked", (k) => fmtPct(last(k).lock_share)],
     ["Rewards paid to nodes and caches", (k) => fmtM(total(k, "rewards"))],
     ["Treasury received", (k) => fmtM(total(k, "treasury"))],
-    ["Snowpack", (k) => (k === "glacier" ? fmtM(last(k).fund) : "None")],
+    ["Snowpack", (k) => (k === "glacier" || k === "hybrid" ? fmtM(last(k).fund) : "None")],
   ];
   const head = el("tr");
   head.append(el("th", { scope: "col" }, ""));
   for (const k of ORDER) {
     const th = el("th", { scope: "col", class: "num" });
-    const key = el("span", { class: "key" });
-    key.style.setProperty("--c", COLORS[k]);
-    th.append(key, document.createTextNode(POLICIES[k].label));
+    th.append(keyEl(k), document.createTextNode(POLICIES[k].label));
     head.append(th);
   }
   table.append(el("thead"), el("tbody"));

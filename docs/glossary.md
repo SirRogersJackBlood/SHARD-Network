@@ -133,6 +133,7 @@ Slashing
 Snowpack
 : The Glacier rule's savings pot: surplus fees saved in busy months, capped at one year of the
   starting reward budget, and spent on rewards in lean months before any new SHRD is minted.
+  The Snowpack hybrid, also simulated, uses it without the Glacier rule's dials.
 
 STARK
 : A family of transparent zero-knowledge proof systems that rely only on hash functions, and are

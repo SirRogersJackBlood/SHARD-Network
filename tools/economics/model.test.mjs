@@ -36,17 +36,20 @@ test("a flat burn while issuance tops up rewards changes nothing but the headroo
   assert.ok(close(used(some) - used(none), burned), "every burned SHRD was minted again");
 });
 
-test("the Glacier rule never burns in a month it also issues; the flat burn does", () => {
+test("the Glacier rule and the hybrid never burn in a month they also issue; the flat burn does", () => {
   for (const sc of Object.values(SCENARIOS)) {
     assert.equal(findings(sc).burned_while_issuing.glacier, 0);
+    assert.equal(findings(sc).burned_while_issuing.hybrid, 0);
   }
   assert.ok(findings(SCENARIOS.steady).burned_while_issuing.flat > 1_000_000);
 });
 
 test("the Snowpack stays between zero and its cap", () => {
   for (const sc of Object.values(SCENARIOS)) {
-    for (const row of simulate(sc, "glacier").months) {
-      assert.ok(row.fund >= -1 && row.fund <= DEFAULTS.fund_cap_years * DEFAULTS.budget + 1, `fund ${row.fund}`);
+    for (const k of ["glacier", "hybrid"]) {
+      for (const row of simulate(sc, k).months) {
+        assert.ok(row.fund >= -1 && row.fund <= DEFAULTS.fund_cap_years * DEFAULTS.budget + 1, `${k} fund ${row.fund}`);
+      }
     }
   }
 });
@@ -95,4 +98,17 @@ test("a cache only grows, longer tiers receive more, and the slice maths is cons
       prev = r.earned;
     }
   }
+});
+
+test("the hybrid never burns, and the Snowpack means it mints no more than surplus to stake", () => {
+  for (const sc of Object.values(SCENARIOS)) {
+    const f = findings(sc);
+    assert.equal(f.burned.hybrid, 0);
+    assert.ok(f.issued.hybrid <= f.issued.surplus + 1, `${sc.label}: ${f.issued.hybrid} > ${f.issued.surplus}`);
+  }
+});
+
+test("through downturns, the Snowpack replaces minting: the hybrid mints less than surplus to stake", () => {
+  const f = findings(SCENARIOS.bust);
+  assert.ok(f.issued.hybrid < f.issued.surplus - 1_000_000, `${f.issued.hybrid} vs ${f.issued.surplus}`);
 });

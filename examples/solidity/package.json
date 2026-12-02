@@ -1,0 +1,16 @@
+{
+  "name": "shard-solidity-examples",
+  "private": true,
+  "type": "module",
+  "description": "Example Solidity contracts for the SHARD testnet",
+  "license": "Apache-2.0",
+  "scripts": {
+    "compile": "node scripts/compile.mjs",
+    "demo": "node scripts/demo.mjs",
+    "testnet-key": "node scripts/testnet-key.mjs"
+  },
+  "devDependencies": {
+    "ethers": "6.15.0",
+    "solc": "0.8.28"
+  }
+}

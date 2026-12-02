@@ -13,3 +13,7 @@ app/dist/
 app/*.tsbuildinfo
 tools/zkbench/results/
 zk/spend-circuit/target/
+examples/solidity/node_modules/
+examples/solidity/build/
+chain/build/
+chain/.testnets/

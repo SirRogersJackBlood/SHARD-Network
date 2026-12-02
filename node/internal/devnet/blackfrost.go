@@ -14,7 +14,7 @@ import (
 // never learns which notes belong to whom from wallet queries.
 //
 // Every submitted transaction carries a Stwo proof (zk/spend-circuit) instead of its details.
-// Those proofs are sound but not yet zero-knowledge, so devnet transfers are not private yet.
+// Those proofs are sound; their hiding has not been reviewed, so devnet transfers are not private yet.
 
 func (s *Server) blackfrostRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/blackfrost/submit", s.blackfrostSubmit)
@@ -82,5 +82,5 @@ func (s *Server) blackfrostStats(w http.ResponseWriter, _ *http.Request) {
 	st := s.reserve.Stats()
 	e := s.currentEpoch()
 	writeJSON(w, 200, map[string]any{"pool": st, "epoch": e, "epoch_ends_at": s.epochEnds(e).UTC().Format(time.RFC3339),
-		"scale": blackfrost.Scale, "notice": "spends carry Stwo proofs, which are sound but not yet zero-knowledge; devnet transfers are not private yet"})
+		"scale": blackfrost.Scale, "notice": "spends carry Stwo proofs that are sound and hide their notes with a candidate zero-knowledge mode not yet reviewed; treat devnet transfers as not private"})
 }

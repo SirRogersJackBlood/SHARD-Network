@@ -22,10 +22,12 @@ pub const PARTIAL_ROUNDS: usize = 14;
 /// S-boxes per permutation.
 pub const SBOXES: usize = 2 * HALF_FULL_ROUNDS * WIDTH + PARTIAL_ROUNDS;
 
-/// Committed columns per permutation: the input state, then for every S-box `x^2` and `x^5`
-/// (where `x` is the S-box input). Committing the square keeps every constraint at degree 3,
-/// which Stwo 2.3.0's lifted commitment scheme supports. Everything else is linear in these.
-pub const PERM_COLUMNS: usize = WIDTH + 2 * SBOXES;
+/// Committed columns per permutation: the input state, then for every S-box `x^2`, `x^3` and
+/// `x^5` (where `x` is the S-box input). Each step is a product of two committed values, so every
+/// constraint stays at degree 3 even when multiplied by the circuit's real-row selector (needed
+/// for zero knowledge, see air.rs), which is the most Stwo 2.3.0's lifted commitment scheme
+/// supports. Everything else is linear in these.
+pub const PERM_COLUMNS: usize = WIDTH + 3 * SBOXES;
 
 /// Anything that supports the operations a linear layer needs: field elements and the
 /// constraint framework's symbolic values alike.
@@ -106,11 +108,13 @@ pub fn internal_linear<F: Linear>(s: &mut [F; WIDTH]) {
     }
 }
 
-/// x^5, recording x^2 and x^5 as committed columns.
+/// x^5, recording x^2, x^3 and x^5 as committed columns.
 fn sbox(x: M31, cols: &mut Vec<M31>) -> M31 {
     let x2 = x * x;
-    let y = x2 * x2 * x;
+    let x3 = x2 * x;
+    let y = x2 * x3;
     cols.push(x2);
+    cols.push(x3);
     cols.push(y);
     y
 }

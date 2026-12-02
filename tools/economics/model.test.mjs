@@ -112,3 +112,18 @@ test("through downturns, the Snowpack replaces minting: the hybrid mints less th
   const f = findings(SCENARIOS.bust);
   assert.ok(f.issued.hybrid < f.issued.surplus - 1_000_000, `${f.issued.hybrid} vs ${f.issued.surplus}`);
 });
+
+test("with its draft settings, the Glacier rule mints no more than surplus to stake", () => {
+  for (const sc of Object.values(SCENARIOS)) {
+    const f = findings(sc);
+    assert.ok(f.issued.glacier <= f.issued.surplus + 1, `${sc.label}: ${f.issued.glacier} > ${f.issued.surplus}`);
+  }
+});
+
+test("the thermostat never pushes the budget below its floor", () => {
+  for (const sc of Object.values(SCENARIOS)) {
+    for (const row of simulate(sc, "glacier").months) {
+      assert.ok(row.budget >= DEFAULTS.budget_floor * DEFAULTS.budget - 1, `budget ${row.budget}`);
+    }
+  }
+});

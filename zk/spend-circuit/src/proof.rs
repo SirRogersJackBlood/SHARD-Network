@@ -276,7 +276,7 @@ pub fn prove_unchecked(
     tb.commit(channel);
 
     let mut tb = cs.tree_builder();
-    tb.extend_evals(to_evaluations(main_columns(p, spends, outputs, claims), log_n));
+    tb.extend_evals(to_evaluations(main_columns(p, spends, outputs, claims, &mut rand::rngs::OsRng), log_n));
     tb.commit(channel);
 
     let c = component(p);

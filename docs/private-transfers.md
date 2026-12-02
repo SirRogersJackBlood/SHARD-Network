@@ -9,11 +9,10 @@ The name comes from a climbers' habit: supplies hung on a rope inside a crevasse
 found only by someone who knows where to look.
 
 :::{warning}
-**Not private yet.** Every transaction now carries a real Stwo proof ({doc}`zk-layer`) instead
-of its details, and the proof cannot be forged. But Stwo 2.3.0 proofs are **not
-zero-knowledge**: each one leaks partial information about the notes it spends. Treat devnet
-transfers as not private until a hiding mode is in place. Everything else on this page runs as
-described.
+**Not private until reviewed.** Every transaction carries a Stwo proof ({doc}`zk-layer`)
+instead of its details. The proof cannot be forged, and it hides the notes it spends with a
+candidate zero-knowledge mode built into the circuit. That mode has not been reviewed yet, so
+treat devnet transfers as not private. Everything else on this page runs as described.
 :::
 
 ## How it works

@@ -119,7 +119,7 @@ nullifiers, so a sender cannot plant a duplicate note that the recipient could o
 tag, 4 for the commitment, 32 for the tree path, 3 for the nullifier) and a new note 4.
 Preprocessed selector columns, rebuilt by the verifier from the public statement, wire the rows
 together. Every constraint has degree 3 or less, because Stwo 2.3.0's commitment scheme does not
-yet support higher degrees: the S-box x⁵ is split by committing x² as well.
+yet support higher degrees: the S-box x⁵ is split by committing x² and x³ as well.
 
 **Binding.** The whole public statement and a digest of the rest of the transaction (withdrawal
 recipient, ciphertexts, fee) go into the transcript before anything is committed. A valid proof
@@ -131,22 +131,44 @@ bits of conjectured security (blowup 4, 40 queries, 20 bits of proof of work):
 
 | Transaction | Trace rows | Prove | Verify | Proof size |
 |---|---|---|---|---|
-| Deposit (1 new note) | 16 | 0.44 s | 5 ms | 65 KB |
-| 1 spent, 2 new | 64 | 0.54 s | 7 ms | 92 KB |
-| 2 spent, 2 new | 128 | 0.57 s | 7 ms | 93 KB |
-| 4 spent, 4 new | 256 | 0.54 s | 9 ms | 109 KB |
+| Deposit (1 new note) | 256 | 0.58 s | 11 ms | 125 KB |
+| 1 spent, 2 new | 256 | 0.60 s | 12 ms | 124 KB |
+| 2 spent, 2 new | 512 | 0.62 s | 13 ms | 144 KB |
+| 4 spent, 4 new | 512 | 0.59 s | 12 ms | 141 KB |
+
+These include the random padding rows below; before hiding was added, the same transactions
+proved in 0.44 to 0.57 s with 65 to 109 KB proofs.
 
 Reproduce with `cargo run --release --bin shard-spend -- bench 5` in `zk/spend-circuit`. Proof
 size is Stwo's binary size estimate; the JSON the devnet exchanges is about 2.5 times larger.
 
+## Hiding the witness
+
+Stwo 2.3.0 has no hiding mode ([source](https://github.com/starkware-libs/stwo/tree/v2.3.0)): a
+proof opens trace values at the queried points. Plonky3 has a hiding scheme for its other fields
+([source](https://github.com/Plonky3/Plonky3/blob/v0.8.0/fri/src/hiding_pcs.rs)) but not for
+Mersenne-31. So the spend circuit hides its witness itself, with no change to Stwo.
+
+1. **Random padding.** After the real rows, every main-trace column gets at least 192 rows of
+   fresh, uniformly random values, drawn from the operating system's random source for each
+   proof.
+2. **No constraint on padding.** Every constraint is multiplied by a preprocessed *real-row*
+   selector that the verifier rebuilds, so the prover cannot switch constraints off on real
+   rows. To keep every constraint at degree 3 with the selector, each S-box commits x², x³ and
+   x⁵.
+3. **Counting.** A proof reveals, per column, at most 163 linear functionals of its values: 40
+   queries, each opened at a point and its fold sibling and touched at the previous-row shift
+   through the composition polynomial (4 × 40), two out-of-domain points, and one combination
+   through FRI's last layer. With more independent uniform padding values than revealed
+   functionals, the revealed evaluations are uniformly distributed whatever the real rows hold.
+4. **Unopened values.** Each Merkle leaf hashes hundreds of column values at one point, each of
+   them hidden by the padding, so leaf hashes reveal nothing useful.
+
 :::{warning}
-**Not zero-knowledge yet.** Stwo 2.3.0 has no hiding mode
-([source](https://github.com/starkware-libs/stwo/tree/v2.3.0)): a proof opens trace values at the
-queried points, which leaks partial information about the notes it spends. The proofs are sound
-(they cannot be forged), so the devnet no longer needs to see a spend's details, but devnet
-transfers are **not private** until a hiding mode is in place. Plonky3 has one for its other
-fields ([source](https://github.com/Plonky3/Plonky3/blob/v0.8.0/fri/src/hiding_pcs.rs)) but not for
-Mersenne-31. The options are listed under Decision status.
+**Candidate, not yet reviewed.** This is a standard idea (trace randomisation by padding) applied
+and argued in this project. Until an external cryptographer has checked the counting, the
+independence of the padding, and the composition and FRI openings, treat devnet transfers as
+**not private**. The proofs are sound either way: they cannot be forged.
 :::
 
 ## Security level
@@ -169,13 +191,15 @@ and its commitments use a standard hash (Blake2s).
 Poseidon2 as its in-circuit hash, pending external review. A transfer proves in about half a
 second on a 2017 laptop.
 
-<span class="status-open">Open</span> **A zero-knowledge mode**, without which the proofs do not
-hide anything: add trace randomisation, salted commitments and a masked composition polynomial
-to Stwo and have that reviewed, adopt a hiding mode if StarkWare ships one, or move the circuit to
-Plonky3's hiding scheme on another field. Also open: FRI parameters that meet a stated **proven**
-security target; who reviews the SHARD circuits, Poseidon2 and the Stwo prover code SHARD
-depends on.
+<span class="status-decided">Decided</span> for the devnet: hide the witness inside the circuit
+with random padding rows and a real-row selector, as above, rather than forking Stwo or moving to
+another field.
 
-<span class="status-trigger">Would change if</span> no reviewed zero-knowledge mode can be had for
-Stwo in time for the testnet (Plonky3's hiding scheme would then be the route), or the Stwo
-prover's own code cannot be brought under an audit SHARD can rely on.
+<span class="status-open">Open</span> **External review of the hiding argument**; whether to
+switch to a hiding mode inside Stwo if StarkWare ships one; FRI parameters that meet a stated
+**proven** security target; who reviews the SHARD circuits, Poseidon2 and the Stwo prover code
+SHARD depends on.
+
+<span class="status-trigger">Would change if</span> review finds the padding argument does not hold
+(Plonky3's hiding scheme on another field would then be the route), or the Stwo prover's own code
+cannot be brought under an audit SHARD can rely on.

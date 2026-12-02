@@ -26,7 +26,7 @@ reveals nothing. This page lists the known attacks plainly.
 | TPM quotes are classical (ECC) signatures | TPM 2.0 has no post-quantum signing algorithm today | Quotes are fresh-nonce and checked within the epoch; the persistent identity is SLH-DSA |
 | Vendor EK roots are trusted for membership | No other root of hardware identity exists on consumer machines | Allowlist is governed data; a leaked vendor root is removed |
 | Threshold FHE may be too slow on laptops | FHE is computationally heavy | Phase 1 benchmark gate; ZK-only fallback |
-| Spend proofs are not yet zero-knowledge | Stwo 2.3.0 has no hiding mode, so a proof leaks partial information about the notes it spends ({doc}`zk-layer`) | Devnet only: no transfer of value relies on it. A reviewed hiding mode is required before the testnet calls transfers private |
+| Spend proofs' hiding is not yet reviewed | Stwo 2.3.0 has no hiding mode, so the spend circuit hides its witness with random padding rows, a candidate argued in this project ({doc}`zk-layer`) | Devnet only: no transfer of value relies on it. External review of the hiding argument is required before the testnet calls transfers private |
 | Metadata (timing, who talks to whom) is not hidden by ZK or FHE | Those tools protect content, not traffic patterns | Application-level mixing; future work |
 
 ## What SHARD does not claim

@@ -7,8 +7,8 @@ nobody can tell whose cache it is.
 
 :::{warning}
 **Devnet only.** Cache rewards on the devnet are a stand-in for the Glacier rule's payouts
-({doc}`token`) and are not real SHRD, there is no slashing yet, and the spend proofs are sound
-but not yet zero-knowledge ({doc}`zk-layer`). Nothing here is an offer or a forecast.
+({doc}`token`) and are not real SHRD, there is no slashing yet, and the spend proofs' hiding has
+not been reviewed ({doc}`zk-layer`). Nothing here is an offer or a forecast.
 :::
 
 ## How a cache works

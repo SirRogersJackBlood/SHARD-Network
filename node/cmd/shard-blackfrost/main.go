@@ -15,7 +15,7 @@
 // The wallet downloads the whole note feed and nullifier list and works everything out
 // locally. Every transaction is proven on this machine with shard-spend (zk/spend-circuit),
 // which must be next to this program, on the PATH, or named in $SHARD_SPEND. The proofs are
-// sound but not yet zero-knowledge, so devnet transfers are not private yet.
+// sound, and their hiding has not been reviewed yet, so devnet transfers are not private yet.
 package main
 
 import (

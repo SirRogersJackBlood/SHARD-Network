@@ -30,6 +30,8 @@ const SLIDERS = [
   { key: "adoption", label: "Adoption speed", min: 0.2, max: 1.5, step: 0.05, fmt: (v) => (v < 0.5 ? "Slow" : v < 0.9 ? "Medium" : "Fast") },
   { key: "budget", label: "Reward budget", min: 10e6, max: 100e6, step: 5e6, fmt: (v) => `${fmtM(v)}/yr` },
   { key: "lock_target", label: "Locked-share target", min: 0.2, max: 0.7, step: 0.05, fmt: fmtPct },
+  { key: "budget_speed", label: "Thermostat speed", min: 0, max: 0.1, step: 0.005, fmt: (v) => (v === 0 ? "Off" : v.toFixed(3)) },
+  { key: "target_ramp_years", label: "Target ramp", min: 0, max: 5, step: 0.5, fmt: (v) => (v === 0 ? "None" : `${v} years`) },
   { key: "cycle_depth", label: "Downturn depth", min: 0, max: 0.8, step: 0.05, fmt: (v) => (v === 0 ? "None" : `−${Math.round(100 * v)}%`) },
   { key: "treasury_share", label: "Treasury share of fees", min: 0, max: 0.2, step: 0.01, fmt: (v) => `${Math.round(100 * v)}%` },
 ];
@@ -51,11 +53,13 @@ function fillFindings() {
   const set = (id, v) => { document.getElementById(id).textContent = v; };
   set("f1-num", fmtM(f.steady.burned_while_issuing.flat));
   set("f1-burn", fmtM(f.steady.burned_while_issuing.flat));
-  const extra = f.steady.issued.glacier - f.steady.issued.surplus;
-  set("f2-num", `+${fmtM(extra)}`);
+  const saved = f.steady.issued.surplus - f.steady.issued.glacier;
+  const minted = (params) => simulate(params, "glacier").months.reduce((a, r) => a + r.issued, 0);
+  const fast = minted({ ...SCENARIOS.steady, budget_speed: 0.05, target_ramp_years: 0, budget_floor: 0.25 }) - f.steady.issued.surplus;
+  set("f2-num", `${saved >= 0 ? "−" : "+"}${fmtM(Math.abs(saved))}`);
+  set("f2-saved", fmtM(saved));
   set("f2-lock", fmtPct(f.steady.lock_share.glacier));
-  set("f2-extra", fmtM(extra));
-  set("f2-quiet", fmtM(f.quiet.headroom.glacier));
+  set("f2-fast", fmtM(fast));
   const century = (k) => simulate({ ...SCENARIOS.boom, years: 100 }, k).months.at(-1).supply;
   set("f3-num", fmtM(century("flat")));
   set("f3-flat10", fmtM(f.boom.supply.flat));
@@ -76,7 +80,6 @@ function fillFindings() {
   set("f5-less", fmtM(bust.issued.surplus - bust.issued.hybrid));
   set("f5-hybrid-stop", lastMint("hybrid").toFixed(1));
   set("f5-surplus-stop", lastMint("surplus").toFixed(1));
-  set("f5-glacier", fmtM(bust.issued.glacier - bust.issued.hybrid));
 }
 
 // ---------- Headroom runway (default assumptions, a century) ----------

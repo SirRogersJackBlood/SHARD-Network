@@ -16,12 +16,12 @@ produced and published.
 | Node OS image (signed boot image, sealing to PCR policy) | Not started |
 | Threshold keys: key generation, signing, resharing | Not started. Post-quantum verifiable sharing still to choose |
 | RedTail-X erasure coding for data availability | **Built** (`node/redtailx`, `shard-rtx`); tested against an independent reference; shard placement not built ({doc}`data-availability`) |
-| Blackfrost Reserve private transfers: pool, note encryption, batching, wallet, app page, spend proofs, caches | **Built for the devnet** (`node/blackfrost`, `shard-blackfrost`, `zk/spend-circuit`, Blackfrost tab); every transfer carries a Stwo proof, which is sound but not yet zero-knowledge ({doc}`zk-layer`) |
-| Zero-knowledge proofs (owned state) | **Proof system chosen: Stwo**, after a laptop benchmark against Plonky3 (`tools/zkbench/`, {doc}`zk-layer`). **Spend circuit built** (`zk/spend-circuit`): sound, but not yet zero-knowledge because Stwo 2.3.0 has no hiding mode |
+| Blackfrost Reserve private transfers: pool, note encryption, batching, wallet, app page, spend proofs, caches | **Built for the devnet** (`node/blackfrost`, `shard-blackfrost`, `zk/spend-circuit`, Blackfrost tab); every transfer carries a Stwo proof, sound, with hiding not yet reviewed ({doc}`zk-layer`) |
+| Zero-knowledge proofs (owned state) | **Proof system chosen: Stwo**, after a laptop benchmark against Plonky3 (`tools/zkbench/`, {doc}`zk-layer`). **Spend circuit built** (`zk/spend-circuit`): sound, with a candidate zero-knowledge mode (random padding rows) awaiting external review |
 | Threshold FHE (shared state) | Not started. Not benchmarked on laptops |
 | Network transport (ML-KEM hybrid TLS, peer selection) | Not started |
 | Committees, randomness beacon, epochs | Not started |
-| SHARD L1 chain: consensus, EVM execution, light-client bridge | Not started. Own L1 and EVM execution decided ({doc}`open-decisions`) |
+| SHARD L1 chain: consensus, EVM execution, light-client bridge | **Local testnet running** (`chain/`, `shardd`): a fork of Cosmos EVM with CometBFT consensus and a full EVM; four validators on one computer, example contracts deployed and tested ({doc}`chain`, {doc}`developers`). Attested validators, Blackfrost and the Glacier rule not yet in the chain; no bridge |
 | Platform app: node operator console | **Built against a mock API** (`app/`, served at `/app/`); goes live when the testnet API exists |
 | Node incentives, staking and slashing | **Mechanism drafted** ({doc}`node-incentives`); every parameter open |
 | SHRD token design | **Drafted** ({doc}`token`); supply rules simulated on the site's Economics page, with the Glacier rule preferred; every number open; legal review not started |

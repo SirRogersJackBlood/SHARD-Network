@@ -21,6 +21,20 @@
 //!
 //! Every selector and every public value is a preprocessed column that the verifier rebuilds
 //! from the public statement, and the verifier checks the committed root of those columns.
+//!
+//! # Hiding (candidate zero-knowledge mode, pending external review)
+//!
+//! Stwo 2.3.0 has no hiding mode, so the circuit hides the witness itself. After the real rows
+//! come at least `MIN_PAD_ROWS` rows of fresh uniform randomness in every main-trace column, and
+//! every constraint is multiplied by the preprocessed `real` selector, so padding rows carry no
+//! constraint at all. Each column is then a polynomial fixed by its real values *and* its random
+//! values. A proof reveals, per column, its evaluations at the queried points of the evaluation
+//! domain and their fold siblings, at the previous-row shift of each (through the composition
+//! polynomial), at the two out-of-domain points, and one linear combination through FRI's last
+//! layer: at most `4 × 40 + 2 + 1 = 163` linear functionals. With more independent uniform
+//! padding values than that, those evaluations are uniformly distributed whatever the real rows
+//! hold. This argument, and the hiding of unopened Merkle leaves (each leaf hashes hundreds of
+//! such values), is what an external review must check.
 
 use num_traits::{One, Zero};
 use stwo::core::fields::m31::{BaseField, M31};
@@ -45,6 +59,8 @@ use crate::poseidon2::{
 pub const SPEND_ROWS: usize = 5 + TREE_DEPTH + 3;
 pub const OUTPUT_ROWS: usize = 4;
 const MIN_LOG_ROWS: u32 = 4;
+/// Random padding rows (see "Hiding" above): more than the 163 evaluations a proof can reveal.
+pub const MIN_PAD_ROWS: usize = 192;
 const VALUE_BITS: usize = VALUE_LIMBS * VALUE_LIMB_BITS as usize;
 const CARRY_BITS: usize = 8;
 
@@ -80,10 +96,10 @@ const KINDS: [Kind; 10] = [
 ];
 
 /// Preprocessed columns, in the order the AIR first reads them.
-const PP_NAMES: [&str; 26] = [
+const PP_NAMES: [&str; 27] = [
     "k_owner", "k_cm1", "k_cm2", "k_cm3", "k_cm4", "k_m1", "k_mrest", "k_nf1", "k_nf2", "k_nf3",
     "pub_sel", "pub0", "pub1", "pub2", "pub3", "pub4", "pub5", "pub6", "pub7", "same_prev",
-    "pow_lo", "pow_hi", "vsign", "first", "last", "k_claim",
+    "pow_lo", "pow_hi", "vsign", "first", "last", "k_claim", "real",
 ];
 
 fn pp_id(name: &str) -> PreProcessedColumnId {
@@ -124,8 +140,13 @@ pub struct OutputWitness {
     pub r: Digest,
 }
 
+/// Rows that carry the statement; everything after them is random padding.
+pub fn real_rows(n_in: usize, n_out: usize, n_claims: usize) -> usize {
+    SPEND_ROWS * n_in + OUTPUT_ROWS * n_out + n_claims
+}
+
 pub fn log_rows(n_in: usize, n_out: usize, n_claims: usize) -> u32 {
-    let used = (SPEND_ROWS * n_in + OUTPUT_ROWS * n_out + n_claims).max(1);
+    let used = real_rows(n_in, n_out, n_claims) + MIN_PAD_ROWS;
     used.next_power_of_two().ilog2().max(MIN_LOG_ROWS)
 }
 
@@ -214,19 +235,25 @@ pub fn preprocessed_columns(p: &Public) -> Vec<Vec<M31>> {
     for (j, tag) in p.claims.iter().enumerate() {
         set_pub(claim_start + j, tag);
     }
+    let real = real_rows(n_in, n_out, n_claims);
+    for row in 0..real {
+        cols[26][row] = one;
+    }
     cols[23][0] = one;
-    cols[24][n - 1] = one;
+    cols[24][real - 1] = one; // the balance check sits on the last real row
     cols
 }
 
 /// Main trace in logical row order. Does not check the witness; `prove` does that first.
-pub fn main_columns(
+pub fn main_columns<R: rand::RngCore>(
     p: &Public,
     spends: &[SpendWitness],
     outputs: &[OutputWitness],
     claims: &[Digest],
+    rng: &mut R,
 ) -> Vec<Vec<M31>> {
     let n = 1usize << log_rows(spends.len(), outputs.len(), claims.len());
+    let real = real_rows(spends.len(), outputs.len(), claims.len());
     let pp = preprocessed_columns(p);
     let mut rows: Vec<Vec<M31>> = Vec::with_capacity(n);
     let z8 = [M31::zero(); 8];
@@ -311,17 +338,13 @@ pub fn main_columns(
         let regs = Regs { nk: *ck, own: z8, rho: z8, r: z8, value: 0, cm: z8 };
         push_block(&mut rows, &regs, vec![(tagged(ck, TAG_CACHE), z8, M31::zero())]);
     }
-    let pad = Regs { nk: z8, own: z8, rho: z8, r: z8, value: 0, cm: z8 };
-    while rows.len() < n {
-        push_block(&mut rows, &pad, vec![([M31::zero(); WIDTH], z8, M31::zero())]);
-    }
 
     // Running sums and bits.
     let mut acc = [M31::zero(); 2];
     let mut bal = [M31::zero(); VALUE_LIMBS];
     let mut bal_int = [0i64; VALUE_LIMBS];
     let base = PERM_COLUMNS + 9 + 32;
-    for row in 0..n {
+    for row in 0..real {
         let same_prev = pp[19][row];
         let bit = rows[row][PERM_COLUMNS + 8];
         for h in 0..2 {
@@ -362,7 +385,7 @@ pub fn main_columns(
             carries[k] = carry;
         }
     }
-    let last = &mut rows[n - 1];
+    let last = &mut rows[real - 1];
     let cb = N_COLUMNS - CARRY_BITS;
     for (k, c) in carries.iter().enumerate() {
         let biased = (c + 8).clamp(0, 15) as u32;
@@ -370,10 +393,24 @@ pub fn main_columns(
             last[cb + 4 * k + i] = m31((biased >> i) & 1);
         }
     }
+    // Padding: fresh uniform values in every column, constrained by nothing.
+    while rows.len() < n {
+        rows.push((0..N_COLUMNS).map(|_| random_m31(rng)).collect());
+    }
     for r in &rows {
         assert_eq!(r.len(), N_COLUMNS);
     }
     (0..N_COLUMNS).map(|c| rows.iter().map(|r| r[c]).collect()).collect()
+}
+
+/// A uniform element of M31, by rejection.
+fn random_m31<R: rand::RngCore>(rng: &mut R) -> M31 {
+    loop {
+        let x = rng.next_u32() & 0x7fff_ffff;
+        if x != 0x7fff_ffff {
+            return M31::from_u32_unchecked(x);
+        }
+    }
 }
 
 /// Put logical rows into the bit-reversed circle-domain order the prover expects.
@@ -403,18 +440,21 @@ pub struct SpendEval {
     pub delta: [M31; VALUE_LIMBS],
 }
 
-/// One S-box: reads the committed `x^2` and `x^5` columns for input `x` and constrains both
-/// (degree 2 and 3). Returns the output column, and its previous-row value if `with_prev`.
-fn sbox<E: EvalAtRow>(eval: &mut E, x: E::F, with_prev: bool) -> (E::F, Option<E::F>) {
+/// One S-box: reads the committed `x^2`, `x^3` and `x^5` columns for input `x` and constrains
+/// each as a product of two, on real rows only (degree 3 with the selector). Returns the output
+/// column, and its previous-row value if `with_prev`.
+fn sbox<E: EvalAtRow>(eval: &mut E, real: &E::F, x: E::F, with_prev: bool) -> (E::F, Option<E::F>) {
     let sq = eval.next_trace_mask();
-    eval.add_constraint(sq.clone() - x.clone() * x.clone());
+    eval.add_constraint(real.clone() * (sq.clone() - x.clone() * x.clone()));
+    let cube = eval.next_trace_mask();
+    eval.add_constraint(real.clone() * (cube.clone() - sq.clone() * x));
     let (prev, y) = if with_prev {
         let [p, y] = eval.next_interaction_mask(ORIGINAL_TRACE_IDX, [-1, 0]);
         (Some(p), y)
     } else {
         (None, eval.next_trace_mask())
     };
-    eval.add_constraint(y.clone() - sq.clone() * sq * x);
+    eval.add_constraint(real.clone() * (y.clone() - sq * cube));
     (y, prev)
 }
 
@@ -440,6 +480,7 @@ impl FrameworkEval for SpendEval {
         let (same_prev, pow_lo, pow_hi) = (pp[19].clone(), pp[20].clone(), pp[21].clone());
         let (vsign, first, last) = (pp[22].clone(), pp[23].clone(), pp[24].clone());
         let k_claim = pp[25].clone();
+        let real = pp[26].clone();
 
         // The permutation.
         let inp: [E::F; WIDTH] = std::array::from_fn(|_| eval.next_trace_mask());
@@ -447,19 +488,19 @@ impl FrameworkEval for SpendEval {
         external_linear(&mut s);
         for r in 0..HALF_FULL_ROUNDS {
             for i in 0..WIDTH {
-                s[i] = sbox(&mut eval, s[i].clone() + c(rc_initial(r, i)), false).0;
+                s[i] = sbox(&mut eval, &real, s[i].clone() + c(rc_initial(r, i)), false).0;
             }
             external_linear(&mut s);
         }
         for r in 0..PARTIAL_ROUNDS {
-            s[0] = sbox(&mut eval, s[0].clone() + c(rc_internal(r)), false).0;
+            s[0] = sbox(&mut eval, &real, s[0].clone() + c(rc_internal(r)), false).0;
             internal_linear(&mut s);
         }
         let mut prev_last: [E::F; WIDTH] = std::array::from_fn(|_| E::F::zero());
         for r in 0..HALF_FULL_ROUNDS {
             let last_round = r == HALF_FULL_ROUNDS - 1;
             for i in 0..WIDTH {
-                let (y, p) = sbox(&mut eval, s[i].clone() + c(rc_final(r, i)), last_round);
+                let (y, p) = sbox(&mut eval, &real, s[i].clone() + c(rc_final(r, i)), last_round);
                 if let Some(p) = p {
                     prev_last[i] = p;
                 }
@@ -496,7 +537,7 @@ impl FrameworkEval for SpendEval {
 
         // Bits are bits.
         for b in std::iter::once(&bit).chain(&vbits).chain(&cbits) {
-            eval.add_constraint(b.clone() * (b.clone() - one()));
+            eval.add_constraint(real.clone() * b.clone() * (b.clone() - one()));
         }
         // Value limbs are made of their 20 bits, so each limb is below 2^20.
         for kk in 0..VALUE_LIMBS {
@@ -504,7 +545,7 @@ impl FrameworkEval for SpendEval {
             for i in 0..VALUE_LIMB_BITS as usize {
                 sum += vbits[kk * VALUE_LIMB_BITS as usize + i].clone() * m31(1 << i);
             }
-            eval.add_constraint(val[kk].1.clone() - sum);
+            eval.add_constraint(real.clone() * (val[kk].1.clone() - sum));
         }
         // Registers are constant inside a block.
         for regs in [&nk, &own, &rho, &rr, &val, &cm] {
@@ -515,15 +556,17 @@ impl FrameworkEval for SpendEval {
         // Position accumulators.
         for (h, pow) in [pow_lo, pow_hi].into_iter().enumerate() {
             eval.add_constraint(
-                acc[h].1.clone() - same_prev.clone() * acc[h].0.clone() - bit.clone() * pow,
+                real.clone()
+                    * (acc[h].1.clone() - same_prev.clone() * acc[h].0.clone() - bit.clone() * pow),
             );
         }
         // Running balance.
         for kk in 0..VALUE_LIMBS {
             eval.add_constraint(
-                bal[kk].1.clone()
-                    - (one() - first.clone()) * bal[kk].0.clone()
-                    - vsign.clone() * val[kk].1.clone(),
+                real.clone()
+                    * (bal[kk].1.clone()
+                        - (one() - first.clone()) * bal[kk].0.clone()
+                        - vsign.clone() * val[kk].1.clone()),
             );
         }
         // Final balance with carries c_k = (4 bits) - 8.

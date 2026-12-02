@@ -4,9 +4,9 @@
 //
 // Every transaction carries a Stwo proof (zk/spend-circuit) that its spent notes are in the
 // tree and owned by the spender, its nullifiers and new commitments are well formed, and value
-// balances. The proofs are sound but NOT yet hiding: Stwo 2.3.0 has no zero-knowledge mode, so
-// a proof leaks partial information about the notes it spends. Devnet transfers are therefore
-// not private yet (docs/zk-layer.md).
+// balances. The proofs hide the notes with a candidate zero-knowledge mode built into the
+// circuit (random padding rows), which has not been externally reviewed, so devnet transfers
+// must not be treated as private yet (docs/zk-layer.md).
 package blackfrost
 
 import (

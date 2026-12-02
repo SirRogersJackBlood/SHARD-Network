@@ -295,3 +295,11 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 560px) { .seg button { padding: 9px 10px; } }
 .key-dash { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
 .finding:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Build on SHARD (landing page) */
+.build { display: grid; grid-template-columns: 1fr minmax(280px, 560px); gap: clamp(32px, 6vw, 96px); align-items: center;
+  padding: clamp(64px, 10vw, 140px) calc(var(--pad) + 40px); max-width: 1440px; margin: 0 auto; }
+.build-copy p { color: var(--muted); }
+.build-code { margin: 0; padding: 24px 26px; background: var(--bg-2); border: 1px solid rgba(255, 255, 255, 0.12); border-left: 3px solid var(--gold);
+  border-radius: 6px; overflow-x: auto; font: 14px/1.7 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--ink); }
+@media (max-width: 1000px) { .build { grid-template-columns: 1fr; padding: 72px var(--pad); } }

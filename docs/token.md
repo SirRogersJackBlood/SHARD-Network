@@ -86,6 +86,13 @@ described on {doc}`built-to-last`.
   new SHRD is minted. Named for how a glacier works: snow builds up in good seasons and melts in
   dry ones. A Snowpack hybrid without the dials was also compared: it mints the least through
   downturns, but it cannot steer how much SHRD is locked, so the Glacier rule was kept.
+- **Draft Glacier numbers (simulated).** Locked-share target 50%, reached by a target that rises
+  from the share locked at launch over two years; thermostat speed 0.02, moving the budget at
+  most 2% a month; the budget kept between 75% and 200% of its starting level, so node operators
+  are never squeezed; Snowpack capped at one year of the starting budget; surplus burned only
+  while supply grows faster than 0% a year. With these, the simulation mints less new SHRD than
+  paying all surplus to stake in every demand scenario (101.3M against 131.7M over ten years in
+  the steady one). Chasing the full target from the first day instead mints more.
 - **Pricing.** Whether the fee per gas unit is a simple minimum or adjusts with demand is open.
 
 ## Genesis allocation
@@ -199,9 +206,8 @@ every token created, so burns never free headroom; issuance only to top up node 
 declining cap that can only be lowered; a community-heavy genesis
 with no sale, including locked genesis operator bonds.
 
-<span class="status-open">Open</span> The Glacier rule's numbers (locked-share target,
-dial speeds, Snowpack cap) and whether it replaces the fixed burned share, pending Phase 1 data
-and legal review; a treasury share of fees; the draft numbers above (*M*, *G*, bucket sizes, the cap schedule) until Phase 1 data and
+<span class="status-open">Open</span> Confirming the Glacier rule's draft numbers above with
+Phase 1 data, and whether it formally replaces the fixed burned share, pending legal review; a treasury share of fees; the draft numbers above (*M*, *G*, bucket sizes, the cap schedule) until Phase 1 data and
 legal review confirm them; the reward budget *B*; the fee
 pricing model; vesting terms; governance use; the qualification period *W*; and
 whether the genesis operator bond proposal survives legal review.

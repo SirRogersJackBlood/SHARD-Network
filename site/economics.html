@@ -18,6 +18,7 @@
       <a href="validators.html">Validators</a>
       <a href="economics.html" aria-current="page">Economics</a>
       <a href="app/index.html">Console</a>
+      <a href="docs/developers.html">Developers</a>
       <a href="docs/index.html">Docs</a>
       <a class="nav-cta" href="docs/test-your-hardware.html">Test your hardware</a>
     </nav>
@@ -69,8 +70,8 @@
         </article>
         <article class="finding">
           <p class="finding-num" id="f2-num">…</p>
-          <h3>Steering the locked share costs new SHRD</h3>
-          <p>To hold <strong id="f2-lock">…</strong> of supply locked, the Glacier rule minted <strong id="f2-extra">…</strong> more SHRD than the surplus rule over ten years. With quiet demand the same target is never reached, and headroom falls to <strong id="f2-quiet">…</strong>. A lock target has to match real demand.</p>
+          <h3>A gentle thermostat mints less</h3>
+          <p>With its draft settings (a slow thermostat, a locked-share target that rises to 50% over two years, and a reward budget that never falls below 75%), the Glacier rule minted <strong id="f2-saved">…</strong> less SHRD than surplus to stake in the steady scenario, and ended with <strong id="f2-lock">…</strong> locked. Chasing the full target from the first day instead mints <strong id="f2-fast">…</strong> more than surplus to stake: a target has to grow with the network.</p>
         </article>
         <article class="finding">
           <p class="finding-num" id="f3-num">…</p>
@@ -80,7 +81,7 @@
         <article class="finding">
           <p class="finding-num" id="f5-num">…</p>
           <h3>The Snowpack pays for the slumps</h3>
-          <p>With boom-and-bust demand, the Snowpack hybrid minted <strong id="f5-less">…</strong> less SHRD than surplus to stake over ten years, and <strong id="f5-glacier">…</strong> less than the Glacier rule. Over a century it stops minting for good in year <strong id="f5-hybrid-stop">…</strong>, while surplus to stake keeps minting in slumps until year <strong id="f5-surplus-stop">…</strong>. With demand that only grows, the two behave the same: the Snowpack is never needed.</p>
+          <p>With boom-and-bust demand, the Snowpack hybrid minted <strong id="f5-less">…</strong> less SHRD than surplus to stake over ten years. The Glacier rule has the same Snowpack. Over a century it stops minting for good in year <strong id="f5-hybrid-stop">…</strong>, while surplus to stake keeps minting in slumps until year <strong id="f5-surplus-stop">…</strong>. With demand that only grows, the two behave the same: the Snowpack is never needed.</p>
         </article>
         <article class="finding">
           <p class="finding-num" id="f4-num">…</p>
@@ -162,8 +163,8 @@
       <div class="dials">
         <article class="rule-card">
           <p class="rule-name">Dial 1: the reward budget</p>
-          <p>Each month the budget moves toward the locked-share target: up when too little SHRD is locked, down when too much is. It moves at most 2% a month and stays between a quarter and twice its starting level.</p>
-          <p class="formula">budget × (1 + 0.05 × (target − locked) ÷ target)</p>
+          <p>Each month the budget moves toward the locked-share target: up when too little SHRD is locked, down when too much is. The target starts at the share locked at launch and rises to 50% over two years. The budget moves at most 2% a month and stays between 75% and twice its starting level, so node operators are never squeezed.</p>
+          <p class="formula">budget × (1 + 0.02 × (target − locked) ÷ target)</p>
         </article>
         <article class="rule-card">
           <p class="rule-name">Dial 2: the surplus burn</p>

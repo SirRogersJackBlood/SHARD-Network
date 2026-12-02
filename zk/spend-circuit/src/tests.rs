@@ -248,3 +248,27 @@ fn a_claim_proof_cannot_be_moved_to_another_cache() {
     other.claims[0] = cache_tag(&d(77));
     assert!(verify(&other, proof).is_err());
 }
+
+#[test]
+fn every_proof_is_freshly_randomized() {
+    // Same transaction, same witness: the random padding must make the trace commitments differ,
+    // and both proofs must still verify.
+    let f = transfer();
+    let a = prove(&f.public, &f.spends, &f.outputs, &[]).unwrap();
+    let b = prove(&f.public, &f.spends, &f.outputs, &[]).unwrap();
+    assert_ne!(a.commitments[1], b.commitments[1]);
+    assert_eq!(a.commitments[0], b.commitments[0], "preprocessed columns depend only on the statement");
+    verify(&f.public, a).unwrap();
+    verify(&f.public, b).unwrap();
+}
+
+#[test]
+fn padding_leaves_a_real_row_margin_above_what_a_proof_reveals() {
+    use crate::air::{log_rows, real_rows, MIN_PAD_ROWS};
+    use crate::proof::config;
+    let revealed = 4 * config().fri_config.n_queries + 2 + 1;
+    assert!(MIN_PAD_ROWS > revealed, "{MIN_PAD_ROWS} padding rows for {revealed} revealed evaluations");
+    for (i, o, c) in [(0, 1, 0), (2, 2, 0), (4, 4, 4)] {
+        assert!((1usize << log_rows(i, o, c)) - real_rows(i, o, c) >= MIN_PAD_ROWS);
+    }
+}

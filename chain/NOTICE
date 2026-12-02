@@ -1,0 +1,28 @@
+shardd: the SHARD chain
+
+This directory is a fork of evmd, the example chain of Cosmos EVM
+(https://github.com/cosmos/evm), release v0.7.4, licensed under the Apache License,
+Version 2.0 (see LICENSE). The upstream notice is kept in NOTICE.upstream.
+
+Changes made for SHARD (each changed file is marked "Modified for SHARD" or "Added for SHARD"):
+
+- Go module path changed from github.com/cosmos/evm/evmd to shard/chain, and the module now
+  depends on the published github.com/cosmos/evm v0.7.4 instead of a local path.
+- config/shard.go added: SHARD's identity (app name shardd, home folder .shardd, coin SHRD with
+  base unit ashrd and 18 decimals, EVM chain ID 731337, Cosmos chain ID shard_731337-1).
+- config/bech32.go: account prefix "shard".
+- config/config.go: default home folder .shardd.
+- app.go: application name shardd; SHRD is also the staking coin.
+- cmd/evmd renamed to cmd/shardd; main.go and cmd/root.go use the SHARD name and defaults.
+- cmd/shardd/cmd/testnet.go: local testnet uses SHARD's chain IDs and SHRD as its single coin, and
+  takes a --json-rpc.address flag (default 127.0.0.1:8545).
+- tests/network/network.go: fill the in-process testnet's port pool (upstream never did, so
+  "testnet start" could not run) and bind its internal servers to 127.0.0.1; use SHARD's chain ID,
+  coin, coin metadata and EVM chain ID instead of upstream's example values.
+- genesis.go: SHRD is the EVM module's coin and the native token pair (WSHRD); the mint module
+  mints nothing, because SHRD issuance will follow the Glacier rule, which is not built yet.
+
+- scripts/local-testnet.sh added: a 4-validator testnet on one machine, one process per validator,
+  every port on 127.0.0.1, CometBFT mempool in app mode, and the chain ID written to client.toml.
+
+Everything else is upstream code, unchanged (apart from import paths renamed with the module).

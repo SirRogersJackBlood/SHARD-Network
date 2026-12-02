@@ -31,6 +31,7 @@
       <a href="economics.html">Economics</a>
       <a href="app/index.html">Console</a>
       <a href="app/index.html#/blackfrost">Blackfrost</a>
+      <a href="docs/developers.html">Developers</a>
       <a href="docs/index.html">Docs</a>
       <a class="nav-cta" href="docs/test-your-hardware.html">Test your hardware</a>
     </nav>
@@ -102,6 +103,23 @@
       <img class="feature-art" src="assets/photos/summit-cairn.webp" width="560" height="700" loading="lazy" alt="A stone cairn of stacked rocks on a summit ridge above the clouds">
     </section>
 
+    <section class="build" id="build" aria-labelledby="build-title">
+      <div class="build-copy">
+        <p class="kicker">Build on SHARD</p>
+        <h2 id="build-title">Bring your Solidity. Keep your tools.</h2>
+        <p>The SHARD chain runs the Ethereum Virtual Machine on CometBFT consensus, so contracts, MetaMask, Hardhat and Foundry work as they do elsewhere. A local network of four validators runs on one laptop today; private transfers, caches and attested nodes are protocol features your contracts can build around.</p>
+        <a class="more" href="docs/developers.html">Open the developer dashboard <span aria-hidden="true">→</span></a>
+      </div>
+      <pre class="build-code" aria-label="Example contract"><code>// SummitLog.sol: sign the summit log once
+function sign(string calldata message) external {
+    if (signed[msg.sender]) revert AlreadySigned();
+    signed[msg.sender] = true;
+    entries.push(Entry(msg.sender, message,
+                       uint64(block.timestamp)));
+    emit Signed(msg.sender, entries.length - 1, message);
+}</code></pre>
+    </section>
+
     <section class="path" aria-labelledby="path-title">
       <img class="path-photo" src="assets/photos/peak-dawn.webp" alt="" loading="lazy">
       <p class="kicker">The path up</p>
@@ -137,6 +155,7 @@
       <a href="validators.html">Validator pool</a>
       <a href="app/index.html">Operator console</a>
       <a href="docs/private-transfers.html">Blackfrost Reserve™ private transfers</a>
+      <a href="docs/developers.html">Developer dashboard</a>
       <a href="docs/index.html">Developer docs</a>
       <a href="docs/rollout.html">Release and rollout</a>
       <a href="https://github.com/SirRogersJackBlood/SHARD-Network">GitHub</a>

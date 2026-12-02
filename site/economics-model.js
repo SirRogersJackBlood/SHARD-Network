@@ -32,7 +32,10 @@ export const DEFAULTS = {
   treasury_share: 0.1, // protocol fee to the treasury (options 2 and 3)
   flat_burn: 0.2, // the current draft burns this share of every fee (option 1)
   lock_target: 0.5, // Glacier: share of supply the budget steers toward
-  budget_speed: 0.05, // Glacier: budget change per month per unit of lock gap
+  target_ramp_years: 2, // Glacier: the target rises from the genesis locked share to lock_target over this many years
+  budget_floor: 0.75, // Glacier: the budget never falls below this share of its starting level
+  budget_ceiling: 2, // Glacier: nor rises above this multiple of it
+  budget_speed: 0.02, // Glacier: budget change per month per unit of lock gap (the thermostat speed)
   budget_step_max: 0.02, // Glacier: largest budget change in one month (2%)
   growth_target: 0, // Glacier: target net supply growth per year
   burn_base: 0, // Glacier: share of surplus burned when growth is exactly on target
@@ -98,8 +101,10 @@ export function simulate(params, policy) {
       treasury = p.treasury_share * fees;
       const pool = fees - treasury;
       if (policy === "glacier") {
-        const step = clamp(p.budget_speed * (p.lock_target - share) / p.lock_target, -p.budget_step_max, p.budget_step_max);
-        budget = clamp(budget * (1 + step), 0.25 * p.budget, 2 * p.budget);
+        const ramp = p.target_ramp_years > 0 ? Math.min(1, (m + 1) / 12 / p.target_ramp_years) : 1;
+        const target = p.lock_start + (p.lock_target - p.lock_start) * ramp;
+        const step = clamp(p.budget_speed * (target - share) / target, -p.budget_step_max, p.budget_step_max);
+        budget = clamp(budget * (1 + step), p.budget_floor * p.budget, p.budget_ceiling * p.budget);
       }
       const target = budget / 12;
       if (policy === "surplus") {

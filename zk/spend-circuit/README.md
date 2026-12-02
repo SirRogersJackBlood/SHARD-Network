@@ -3,8 +3,9 @@
 The private-transfer spend circuit: one Stwo proof per transaction, with Poseidon2 hashes over
 Mersenne-31. Design, measurements and limits: `docs/zk-layer.md`.
 
-**Not zero-knowledge yet.** Stwo 2.3.0 has no hiding mode, so proofs are sound but leak partial
-information about the notes they spend. Devnet only.
+**Hiding not yet reviewed.** Stwo 2.3.0 has no hiding mode, so the circuit hides its witness with
+random padding rows. Proofs are sound; treat them as not private until the hiding argument is
+externally reviewed. Devnet only.
 
 ```sh
 cargo test --release                              # circuit tests, Poseidon2 vector check

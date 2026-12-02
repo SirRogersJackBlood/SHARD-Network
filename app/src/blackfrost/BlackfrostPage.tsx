@@ -105,7 +105,7 @@ export function BlackfrostPage({ api, demo }: { api: string | null; demo: boolea
 
       {!demo && api && (
         <p className="banner banner-warn" role="status">Devnet: every transfer now carries a real proof instead of its
-          details, but the proof system does not hide everything yet (it is not zero-knowledge). Treat devnet transfers
+          details. It is designed to hide them too, but that design has not been reviewed yet. Treat devnet transfers
           as not private.</p>
       )}
       {error && <p className="banner banner-warn" role="alert">Could not load the pool: {error}</p>}

@@ -12,7 +12,9 @@ found only by someone who knows where to look.
 **Not private until reviewed.** Every transaction carries a Stwo proof ({doc}`zk-layer`)
 instead of its details. The proof cannot be forged, and it hides the notes it spends with a
 candidate zero-knowledge mode built into the circuit. That mode has not been reviewed yet, so
-treat devnet transfers as not private. Everything else on this page runs as described.
+treat devnet transfers as not private. Devnet deposits are not backed by real funds and
+withdrawals pay nothing: before anything of value, both must be chain transfers checked by a
+Blackfrost module ({doc}`chain`). Everything else on this page runs as described.
 :::
 
 ## How it works

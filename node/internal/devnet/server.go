@@ -232,6 +232,10 @@ func (s *Server) enrollStart(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "EK not accepted: %s", strings.Join(check.Problems, "; "))
 		return
 	}
+	if err := checkVendorLabel(vendor.VendorID, check); err != nil {
+		fail(w, 403, "%v", err)
+		return
+	}
 	fp, err := verifier.EKFingerprint(ekPub)
 	if err != nil {
 		fail(w, 400, "EK: %v", err)
@@ -251,11 +255,14 @@ func (s *Server) enrollStart(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "attestation key rejected: %v", err)
 		return
 	}
-	if pub, err := attest.ParseAKPublic(ak.Public); err == nil {
-		if _, isRSA := pub.Public.(*rsa.PublicKey); !isRSA && hasTPMFail(req.TPM.OSNotes) {
-			fail(w, 403, "ECC attestation keys are refused on firmware with the TPM-FAIL flaw; use an RSA key")
-			return
-		}
+	pub, err := attest.ParseAKPublic(ak.Public)
+	if err != nil {
+		fail(w, 400, "attestation key: %v", err)
+		return
+	}
+	if _, isRSA := pub.Public.(*rsa.PublicKey); !isRSA && tpmFailRisk(check.Vendor, req.TPM.OSNotes) {
+		fail(w, 403, "ECC attestation keys are refused for %s TPMs, whose firmware has had the TPM-FAIL flaw; use an RSA key", check.Vendor)
+		return
 	}
 	sess := &session{created: time.Now(), start: req, ekPub: ekPub, ekCheck: check, secret: secret,
 		nonce: verifier.NewNonce(), akPublic: ak.Public}
@@ -269,6 +276,29 @@ func (s *Server) enrollStart(w http.ResponseWriter, r *http.Request) {
 	s.sessions[id] = sess
 	s.mu.Unlock()
 	writeJSON(w, 200, protocol.EnrollChallenge{Session: id, Credential: ec.Credential, Secret: ec.Secret, Nonce: sess.nonce})
+}
+
+// checkVendorLabel requires the vendor a TPM reports to match the vendor its EK certificate
+// chains to. The report alone is not authenticated, so it must never select the allowlist entry.
+func checkVendorLabel(reported string, check verifier.EKCheck) error {
+	if check.Vendor == "" {
+		return fmt.Errorf("EK certificate chains to a root with no known vendor")
+	}
+	if !strings.EqualFold(strings.TrimSpace(reported), check.Vendor) {
+		return fmt.Errorf("the TPM reports vendor %q but its EK certificate chains to a %s root", reported, check.Vendor)
+	}
+	return nil
+}
+
+// tpmFailVendors had firmware with the TPM-FAIL timing flaw in ECDSA signing (tpm.fail):
+// Intel PTT and STMicroelectronics. Firmware versions cannot be authenticated at enrollment,
+// so ECC attestation keys are refused for these vendors whatever the OS reports.
+var tpmFailVendors = map[string]bool{"INTC": true, "STM": true}
+
+// tpmFailRisk is true for an authenticated TPM-FAIL vendor, or when the OS itself flags the
+// flaw (that report can only add caution, never remove it).
+func tpmFailRisk(vendor string, notes []string) bool {
+	return tpmFailVendors[vendor] || hasTPMFail(notes)
 }
 
 func hasTPMFail(notes []string) bool {
@@ -336,7 +366,7 @@ func (s *Server) enrollFinish(w http.ResponseWriter, r *http.Request) {
 		ID: protocol.NodeID(req.IdentityPK), Operator: strings.ToLower(sess.start.Operator), Name: sess.start.Name,
 		EKFingerprint: hex.EncodeToString(fp[:]), AKPublic: sess.akPublic, IdentityPK: req.IdentityPK,
 		VendorID: vendor.VendorID, Vendor: vendor.Name, Kind: vendor.Kind, Firmware: sess.start.TPM.Firmware,
-		TPMFail: hasTPMFail(sess.start.TPM.OSNotes), EnrolledEpoch: epoch, EnrolledAt: time.Now().UTC(), Tier: "Node",
+		TPMFail: tpmFailRisk(sess.ekCheck.Vendor, sess.start.TPM.OSNotes), EnrolledEpoch: epoch, EnrolledAt: time.Now().UTC(), Tier: "Node",
 		Events: []Event{{Epoch: epoch, At: time.Now().UTC(), Kind: "enrolled", Detail: "TPM enrolled on devnet (no stake on devnet)"}},
 	}
 	s.mu.Lock()
@@ -356,7 +386,7 @@ func (s *Server) enrollFinish(w http.ResponseWriter, r *http.Request) {
 	s.log.Printf("enrolled node %s (%s, %s) for operator %s", rec.ID, rec.Name, rec.Vendor, rec.Operator)
 	res := protocol.EnrollResult{NodeID: rec.ID, Epoch: epoch}
 	if rec.TPMFail {
-		res.Warnings = append(res.Warnings, "TPM firmware has the TPM-FAIL flaw; accepted because the attestation key is RSA")
+		res.Warnings = append(res.Warnings, "this TPM vendor's firmware has had the TPM-FAIL flaw; accepted because the attestation key is RSA")
 	}
 	writeJSON(w, 200, res)
 }

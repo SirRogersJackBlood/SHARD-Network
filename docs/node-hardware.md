@@ -64,7 +64,10 @@ signing were found in Intel PTT and an STMicroelectronics chip
 [ADV190024](https://msrc.microsoft.com/update-guide/vulnerability/ADV190024)). The first
 enrollment prototype run hit exactly this on an unpatched Intel PTT laptop. The verifier must:
 
-- refuse ECC attestation keys on firmware known to leak ECDSA keys, and use RSA-2048 there;
+- refuse ECC attestation keys on firmware known to leak ECDSA keys, and use RSA-2048 there.
+  Because firmware versions cannot be authenticated at enrollment, the devnet verifier refuses
+  ECC keys for every Intel PTT and STMicroelectronics TPM, taking the vendor from the EK
+  certificate chain rather than from what the TPM reports;
 - keep a governed list of vulnerable firmware versions next to the vendor allowlist;
 - refuse RSA EKs with the ROCA fingerprint ([CVE-2017-15361](https://nvd.nist.gov/vuln/detail/CVE-2017-15361)): some Infineon chips generated RSA keys whose private key can be computed from the public key;
 - record the firmware version in every enrollment so affected nodes can be found later.

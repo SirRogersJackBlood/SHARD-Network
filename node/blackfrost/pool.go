@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"regexp"
 	"slices"
 	"sync"
 
@@ -81,6 +82,8 @@ type Pool struct {
 	feed         []FeedEntry
 	epochs       []EpochResult
 	withdrawn    map[string]uint64
+	lastClosed   uint64 // newest epoch closed; epochs close once, in order
+	closedAny    bool
 	caches       []*Cache
 	indexes      map[int]*big.Rat
 	cacheRewards uint64
@@ -133,8 +136,8 @@ func (p *Pool) check(tx *Tx, pending map[[32]byte]bool) error {
 	if tx.PublicOut > 0 && tx.Lock == nil && !isDenomination(tx.PublicOut) {
 		return errors.New("withdrawals must be exactly one denomination (1, 10, 100 or 1000 SHRD)")
 	}
-	if tx.PublicOut > 0 && tx.Lock == nil && len(tx.Recipient) != 42 {
-		return errors.New("withdrawals need an EVM recipient address")
+	if tx.PublicOut > 0 && tx.Lock == nil && !evmAddress.MatchString(tx.Recipient) {
+		return errors.New("withdrawals need an EVM recipient address (0x and 40 hex digits)")
 	}
 	if err := p.checkCache(tx); err != nil {
 		return err
@@ -158,8 +161,32 @@ func (p *Pool) check(tx *Tx, pending map[[32]byte]bool) error {
 	return nil
 }
 
-// Submit validates a transaction and queues it for the end of the epoch.
+// clone returns a deep copy, so nothing the caller still holds can change a queued transaction.
+func (tx Tx) clone() Tx {
+	c := tx
+	c.Inputs = slices.Clone(tx.Inputs)
+	// Keep nil as nil: the proof binds the transaction's JSON, where null and [] differ.
+	c.Outputs = slices.Clone(tx.Outputs)
+	for i, o := range c.Outputs {
+		o.Ciphertext = Ciphertext{KEM: slices.Clone(o.Ciphertext.KEM), Eph: slices.Clone(o.Ciphertext.Eph), Box: slices.Clone(o.Ciphertext.Box)}
+		c.Outputs[i] = o
+	}
+	c.Claims = slices.Clone(tx.Claims)
+	if tx.Lock != nil {
+		lock := *tx.Lock
+		c.Lock = &lock
+	}
+	c.Proof = slices.Clone(tx.Proof)
+	return c
+}
+
+// evmAddress matches a 0x-prefixed, 20-byte hexadecimal address.
+var evmAddress = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
+
+// Submit validates a transaction and queues it for the end of the epoch. The pool keeps its own
+// deep copy, and verifies the proof over exactly that copy.
 func (p *Pool) Submit(tx Tx) error {
+	tx = tx.clone()
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	pending := map[[32]byte]bool{}
@@ -188,6 +215,12 @@ func (p *Pool) CloseEpoch(epoch uint64) EpochResult {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	res := EpochResult{Epoch: epoch}
+	// Each epoch closes once: closing it again would pay cache rewards twice.
+	if p.closedAny && epoch <= p.lastClosed {
+		res.Root = p.tree.Root()
+		return res
+	}
+	p.closedAny, p.lastClosed = true, epoch
 	p.accrueCaches(epoch)  // caches earn every epoch, whether or not anything settles
 	if len(p.queue) == 0 { // nothing to settle: not worth a history entry or a new anchor
 		res.Root = p.tree.Root()

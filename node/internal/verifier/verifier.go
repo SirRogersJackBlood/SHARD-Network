@@ -47,19 +47,23 @@ type Verifier struct {
 	roots         *x509.CertPool
 	intermediates *x509.CertPool
 	RootNames     []string
+	rootVendor    map[[32]byte]string // SHA-256 of a root certificate -> TCG vendor ID (its folder)
 
 	mu       sync.Mutex
 	registry map[[32]byte]string // EK fingerprint -> identity key (hex)
 }
 
 // Load reads allowlist.json and every certificate in rootsDir. Self-signed certificates
-// become roots; everything else becomes an intermediate.
+// become roots; everything else becomes an intermediate. A root's vendor is the name of the
+// top-level folder it sits in (roots/INTC/..., roots/AMD/...), so the vendor of a TPM can be
+// read from its EK chain instead of from what the TPM reports.
 func Load(allowlistPath, rootsDir string) (*Verifier, error) {
 	raw, err := os.ReadFile(allowlistPath)
 	if err != nil {
 		return nil, err
 	}
-	v := &Verifier{roots: x509.NewCertPool(), intermediates: x509.NewCertPool(), registry: map[[32]byte]string{}}
+	v := &Verifier{roots: x509.NewCertPool(), intermediates: x509.NewCertPool(), registry: map[[32]byte]string{},
+		rootVendor: map[[32]byte]string{}}
 	if err := json.Unmarshal(raw, &v.Allow); err != nil {
 		return nil, fmt.Errorf("allowlist: %w", err)
 	}
@@ -79,6 +83,11 @@ func Load(allowlistPath, rootsDir string) (*Verifier, error) {
 			if isSelfSigned(c) {
 				v.roots.AddCert(c)
 				v.RootNames = append(v.RootNames, c.Subject.String())
+				if rel, err := filepath.Rel(rootsDir, path); err == nil {
+					if parts := strings.Split(filepath.ToSlash(rel), "/"); len(parts) > 1 {
+						v.rootVendor[sha256.Sum256(c.Raw)] = strings.ToUpper(parts[0])
+					}
+				}
 			} else {
 				v.intermediates.AddCert(c)
 			}
@@ -158,9 +167,12 @@ type EKCheck struct {
 	IssuerURLs     []string `json:"issuer_cert_urls,omitempty"`
 	ChainVerified  bool     `json:"chain_verified"`
 	ChainTo        string   `json:"chain_to,omitempty"`
-	WeakKeyROCA    bool     `json:"weak_key_roca"`
-	KeyMatches     bool     `json:"key_matches_tpm_ek"`
-	Problems       []string `json:"problems,omitempty"`
+	// Vendor is the TCG vendor ID of the root the chain ends at: authenticated, unlike the
+	// vendor ID the TPM reports about itself.
+	Vendor      string   `json:"vendor,omitempty"`
+	WeakKeyROCA bool     `json:"weak_key_roca"`
+	KeyMatches  bool     `json:"key_matches_tpm_ek"`
+	Problems    []string `json:"problems,omitempty"`
 }
 
 // TCG OIDs that appear as critical extensions in EK certificates and that Go's x509
@@ -211,6 +223,17 @@ func (v *Verifier) CheckEKCertificate(cert *x509.Certificate, tpmEK crypto.Publi
 	out.ChainVerified = true
 	chain := chains[0]
 	out.ChainTo = chain[len(chain)-1].Subject.String()
+	vendors := map[string]bool{}
+	for _, ch := range chains {
+		vendors[v.rootVendor[sha256.Sum256(ch[len(ch)-1].Raw)]] = true
+	}
+	if len(vendors) == 1 {
+		for id := range vendors {
+			out.Vendor = id
+		}
+	} else {
+		out.Problems = append(out.Problems, "EK certificate chains to roots of more than one vendor")
+	}
 	return out
 }
 

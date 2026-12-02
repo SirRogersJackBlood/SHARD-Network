@@ -52,7 +52,7 @@ them and is never penalised for downtime ({doc}`node-incentives`).
 
 | Step | Request | What the verifier checks |
 |---|---|---|
-| Enroll, part 1 | `POST /v1/enroll/start` with the operator address, EK certificate, EK public key, attestation-key parameters and TPM vendor | Vendor allowlist; EK certificate chains to a vendor root, matches the EK, and is not a ROCA-weak key; the TPM is not already enrolled; ECC attestation keys refused on TPM-FAIL firmware. Returns an activation credential and a nonce |
+| Enroll, part 1 | `POST /v1/enroll/start` with the operator address, EK certificate, EK public key, attestation-key parameters and TPM vendor | Vendor allowlist; EK certificate chains to a vendor root, matches the EK, and is not a ROCA-weak key; the vendor the TPM reports matches the vendor whose root the EK chains to; the TPM is not already enrolled; ECC attestation keys refused for Intel and STMicroelectronics TPMs (TPM-FAIL), whatever the OS reports. Returns an activation credential and a nonce |
 | Enroll, part 2 | `POST /v1/enroll/finish` with the activated secret, identity public key, quote and proof-of-possession signature | The credential was activated by the TPM that owns the EK; the quote binds `SHAKE256("SHRD-bind v1" ‖ nonce ‖ identity key)`; the SLH-DSA proof of possession; one node per TPM |
 | Each epoch | `GET /v1/epoch`, then `POST /v1/nodes/{id}/quote` | The quote is for the current epoch and binds `SHAKE256("SHRD-epoch v1" ‖ epoch ‖ nonce ‖ identity key)`, signed by the node's own attestation key |
 
@@ -71,6 +71,16 @@ identify the TPM.
   node runs as that user rather than as a system service.
 - **Image policy.** Devnet nodes run on a general-purpose OS, so the verifier does not check PCRs
   against a published image; the console says so rather than showing a pass.
+- **Vendor from the chain.** A TPM reports its own vendor ID, which is not authenticated. The
+  verifier takes the vendor from the folder of the root certificate the EK chains to
+  (`node/roots/INTC/...`) and refuses a mismatch, so a TPM cannot enroll under another vendor's
+  label.
+- **TPM-FAIL without trusting the applicant.** Firmware versions cannot be authenticated at
+  enrollment, so ECC attestation keys are refused for every Intel PTT and STMicroelectronics
+  TPM, the two vendors with TPM-FAIL firmware. The enrollment tools always use RSA.
+- **Devnet value is not real.** Devnet deposits are not backed by any transfer and withdrawals
+  pay nothing. Before anything of value, deposits and withdrawals must be chain transfers that the
+  Blackfrost module checks ({doc}`chain`).
 - **Single verifier.** The devnet trusts one verifier process. On the real network, enrollment
   and epoch checks are chain state that every validator verifies.
 

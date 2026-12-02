@@ -228,7 +228,7 @@ func run(allowPath, rootsDir string, fetch, withFP, wantPCRs bool) *Report {
 	// --- Step 1: attestation key --------------------------------------------------------
 	t := time.Now()
 	akName := "shard-enroll-" + hex.EncodeToString(verifier.NewNonce()[:6])
-	ak, err := tpm.NewAK(&attest.AKConfig{Name: akName})
+	ak, err := tpm.NewAK(&attest.AKConfig{Name: akName, Algorithm: attest.RSA}) // RSA: immune to TPM-FAIL
 	r.AK.Millis = ms(t)
 	if err != nil {
 		r.AK.Error = err.Error()

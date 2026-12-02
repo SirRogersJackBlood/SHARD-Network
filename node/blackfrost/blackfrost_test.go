@@ -680,3 +680,71 @@ func TestLocksAreDenominationsWithoutRecipient(t *testing.T) {
 		t.Fatal("lock with no such tier accepted")
 	}
 }
+
+// Audit finding: a caller that keeps a reference to a submitted transaction must not be able to
+// change what settles after the proof was verified.
+func TestQueuedTransactionCannotBeChangedAfterVerification(t *testing.T) {
+	p := newPool(Config{MinBatch: 1, RootHistory: 100})
+	alice := wallet(t)
+	d, err := alice.Deposit(10 * Scale)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := d.Outputs[0].Commitment
+	if err := p.Submit(d); err != nil {
+		t.Fatal(err)
+	}
+	d.Outputs[0].Commitment = [32]byte{1, 2, 3} // mutate the caller's copy after Submit
+	d.Outputs[0].Ciphertext.Box[0] ^= 0xff
+	r := p.CloseEpoch(1)
+	feed := p.Feed(0)
+	if r.Applied != 1 || len(feed) != 1 || feed[0].Commitment != original {
+		t.Fatalf("settled a changed transaction: applied %d, feed %+v", r.Applied, feed)
+	}
+	if _, err := alice.VK.Decrypt(feed[0].Ciphertext, original); err != nil {
+		t.Fatal("the queued ciphertext was changed after Submit")
+	}
+}
+
+// Audit finding: closing the same epoch twice must not pay cache rewards twice.
+func TestEpochClosesOnlyOnce(t *testing.T) {
+	p := cachePool()
+	var epoch uint64
+	alice := funded(t, p, &epoch, 10*Scale)
+	lock, err := alice.Lock(10*Scale, 3, 0, p.PathAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Submit(lock); err != nil {
+		t.Fatal(err)
+	}
+	settle(p, &epoch)
+	epoch++
+	p.CloseEpoch(epoch)
+	once := p.Caches(0)[0].Value
+	p.CloseEpoch(epoch)     // the same epoch again
+	p.CloseEpoch(epoch - 1) // and an older one
+	if again := p.Caches(0)[0].Value; again != once {
+		t.Fatalf("re-closing an epoch changed the cache from %d to %d", once, again)
+	}
+}
+
+// Audit finding: a withdrawal recipient must be a real EVM address, not just 42 characters.
+func TestWithdrawalNeedsAValidAddress(t *testing.T) {
+	p := newPool(Config{MinBatch: 1, RootHistory: 100})
+	bob := wallet(t)
+	var epoch uint64
+	d, _ := bob.Deposit(10 * Scale)
+	p.Submit(d)
+	settle(p, &epoch)
+	bob.Scan(p.Feed(0))
+	for _, bad := range []string{"0xZZ000000000000000000000000000000000000b0", "not-an-address-but-exactly-42-characters!!"} {
+		w, err := bob.Withdraw(10*Scale, bad, 0, p.PathAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Submit(w) == nil {
+			t.Fatalf("withdrawal to %q accepted", bad)
+		}
+	}
+}

@@ -192,3 +192,29 @@ func TestCachesAndTiersArePublished(t *testing.T) {
 		t.Fatalf("cache tiers: %+v", stats.Pool.CacheTiers)
 	}
 }
+
+// Audit finding: a TPM's self-reported vendor must match the vendor its EK chain names.
+func TestVendorLabelMustMatchEKChain(t *testing.T) {
+	if err := checkVendorLabel("INTC", verifier.EKCheck{Vendor: "INTC"}); err != nil {
+		t.Fatal(err)
+	}
+	if checkVendorLabel("IFX", verifier.EKCheck{Vendor: "INTC"}) == nil {
+		t.Fatal("an Intel EK was accepted under an Infineon label")
+	}
+	if checkVendorLabel("INTC", verifier.EKCheck{}) == nil {
+		t.Fatal("an EK with no known root vendor was accepted")
+	}
+}
+
+// Audit finding: the TPM-FAIL rule must not depend on the applicant's own notes.
+func TestTPMFailRuleUsesTheAuthenticatedVendor(t *testing.T) {
+	if !tpmFailRisk("INTC", nil) || !tpmFailRisk("STM", nil) {
+		t.Fatal("Intel or STMicro TPM treated as safe for ECC keys because the OS notes were omitted")
+	}
+	if tpmFailRisk("AMD", nil) || tpmFailRisk("IFX", nil) {
+		t.Fatal("vendor without TPM-FAIL flagged")
+	}
+	if !tpmFailRisk("AMD", []string{"ADV190024"}) {
+		t.Fatal("an OS warning should still add caution")
+	}
+}

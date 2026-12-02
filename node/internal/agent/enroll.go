@@ -88,7 +88,7 @@ func Enroll(o EnrollOptions) (*State, error) {
 	}
 
 	akName := "shard-node-" + hex.EncodeToString(randBytes(6))
-	ak, err := tpm.NewAK(&attest.AKConfig{Name: akName})
+	ak, err := tpm.NewAK(&attest.AKConfig{Name: akName, Algorithm: attest.RSA}) // RSA: immune to TPM-FAIL
 	if err != nil {
 		return nil, fmt.Errorf("creating the attestation key: %w", err)
 	}
